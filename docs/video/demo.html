@@ -1,0 +1,72 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}html,body{width:1280px;height:720px;overflow:hidden;background:#0e1014;font-family:-apple-system,"Inter","Segoe UI",sans-serif;color:#e8eaed}
+.app{display:grid;grid-template-columns:420px 1fr;height:100%}
+.left{padding:48px 40px;display:flex;flex-direction:column;gap:22px;border-right:1px solid #1d2128}
+.brand{font-weight:700;font-size:22px;letter-spacing:-.02em}.brand span{color:#7aa2ff}
+.clock{font-size:64px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.step{display:grid;grid-template-columns:14px 1fr;gap:12px;opacity:.35;transition:none}.step.on{opacity:1}
+.dot{width:10px;height:10px;border-radius:50%;background:#3a4150;margin-top:6px}.step.on .dot{background:#7aa2ff;box-shadow:0 0 0 4px #7aa2ff33}
+.step b{display:block;font-size:16px}.step small{color:#8b93a3;font-size:13.5px}
+.cap{margin-top:auto;font-size:15px;color:#aeb5c2;line-height:1.5;min-height:66px}
+.right{position:relative;background:#17212b;overflow:hidden}
+.top{height:60px;background:#1f2b38;display:flex;align-items:center;gap:12px;padding:0 24px;font-weight:600}
+.av{width:34px;height:34px;border-radius:50%;background:#7aa2ff;display:grid;place-items:center;font-size:14px;color:#0e1014;font-weight:700}
+.top small{display:block;color:#8b93a3;font-weight:400;font-size:12px}
+.chat{position:absolute;left:0;right:0;top:60px;bottom:0;padding:20px 28px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.msg{max-width:560px;background:#182533;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.45;white-space:pre-line;align-self:flex-start;box-shadow:0 1px 0 #0003}
+.msg.me{align-self:flex-end;background:#2b5278}
+.msg .t{display:block;text-align:right;font-size:11px;color:#8b93a3;margin-top:4px}
+.btns{display:grid;grid-template-columns:repeat(4,auto);gap:6px;align-self:flex-start;margin-top:-4px}
+.btn{background:#22303f;border-radius:8px;padding:8px 12px;font-size:13px;text-align:center;color:#cfe0ff}
+.btn.hit{background:#3b6ea5;color:#fff}
+.sys{align-self:center;font-size:12.5px;color:#8b93a3;background:#0e1014aa;padding:4px 12px;border-radius:999px}
+.feed{display:flex;flex-direction:column;gap:8px;position:absolute;inset:80px 40px auto 40px}
+.art{background:#1f2b38;border-radius:10px;padding:10px 14px;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.art.ok{outline:2px solid #4cc38a}.art span{color:#8b93a3;font-size:12px;white-space:nowrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#4cc38a22;color:#7be0ad;margin-left:6px}
+.stats{position:absolute;inset:auto 40px 40px 40px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.st{background:#1f2b38;border-radius:12px;padding:14px}.st b{font-size:28px;display:block}.st small{color:#8b93a3}
+.hand{position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;opacity:.85;box-shadow:0 0 0 6px #ffffff33;pointer-events:none}
+</style></head><body><div class="app">
+<div class="left"><div class="brand">prospecta<span>.</span></div><div class="clock" id="clock">06:00</div><div id="steps"></div><div class="cap" id="cap"></div><div style="font-size:11px;color:#5d6575">Demonstração com dados fictícios</div></div>
+<div class="right"><div class="top"><div class="av">p</div><div>prospecta<small>bot · Telegram</small></div></div><div id="stage"></div></div>
+</div>
+<script>
+const T=Number(new URLSearchParams(location.search).get('t')||0);
+const P=[ // [início, fim, hora, passo, legenda]
+ [0,6,'06:00',0,'Antes de você acordar, o prospecta lê as notícias do seu mercado e o modelo de IA escolhe quem é seu cliente ideal. Cada um vem com a fonte.'],
+ [6,8,'06:12',0,'Resultado da pesquisa chega no seu canal.'],
+ [8,15,'08:00',1,'A cada 20 minutos, 2 prospects: o motivo, a fonte e a mensagem pronta para copiar.'],
+ [15,19,'08:01',2,'Mandou o convite no LinkedIn? Um toque em Abordei e o prospecta registra.'],
+ [19,25,'10:40',3,'Aceitou o convite: a mensagem pós-aceite chega na hora.'],
+ [25,30,'09:00 · +2 dias',4,'Quem não respondeu em 2 dias volta sozinho, com o follow-up.'],
+ [30,36,'20:00',5,'No fim do dia: quantos foram abordados, quem respondeu e o que vem amanhã.']];
+const STEPS=[['06:00 · Pesquisa','feeds + IA, com prova'],['08–20h · Alertas','2 a cada 20 min'],['Abordei','um toque registra'],['Aceitou','mensagem pós-aceite'],['09:00 · Reativação','follow-up automático'],['Status do dia','meta e respostas']];
+const cena=P.find(c=>T>=c[0]&&T<c[1])||P[P.length-1];const k=(T-cena[0])/(cena[1]-cena[0]);
+document.getElementById('clock').textContent=cena[2];
+document.getElementById('cap').textContent=cena[4];
+document.getElementById('steps').innerHTML=STEPS.map((s,i)=>`<div class="step ${i===cena[3]?'on':''}" style="margin-bottom:14px"><span class="dot"></span><div><b>${s[0]}</b><small>${s[1]}</small></div></div>`).join('');
+const S=document.getElementById('stage');const ap=(x)=>Math.max(0,Math.min(1,x));
+const card=`Abordar: Pulso · foco · fit 92
+Rafael Souza · CEO
+Gatilho: captou R$ 2,1 mi em pré-seed (29/11)
+Fonte: portal-exemplo.com/pulso-capta…
+LinkedIn: linkedin.com/in/rafael-exemplo`;
+const conv=`Oi, Rafael! Vi que a Pulso captou o pré-seed para levar o app a clubes de corrida. Sou a Ana, ajudo startups B2B a vender depois da rodada. Topa conectar?`;
+const btns=(l,hit)=>`<div class="btns" style="grid-template-columns:repeat(${l.length},auto)">${l.map(b=>`<div class="btn ${b===hit?'hit':''}">${b}</div>`).join('')}</div>`;
+let h='';
+if(cena[0]===0){const arts=[['Pulso capta R$ 2,1 mi para levar GPS a clubes de corrida','Portal de startups',1],['Evento de inovação reúne 3 mil pessoas em SP','Revista de negócios',0],['Brisa levanta seed com dois fundos locais','Portal de VC',1],['Banco anuncia nova linha de crédito rural','Portal de finanças',0],['Navi Labs recebe aporte de US$ 4 mi','Newsletter LatAm',1],['Startup de RH lança agente de triagem','Blog de tecnologia',1]];
+ h=`<div class="feed">${arts.map((a,i)=>`<div class="art ${k*1.3>i/arts.length&&a[2]?'ok':''}" style="opacity:${ap(k*4-i*0.5)}">${a[0]}<span>${a[1]}${k*1.3>i/arts.length&&a[2]?'<b class="tag">cliente ideal</b>':''}</span></div>`).join('')}</div>`;}
+else{let m=[];
+ if(cena[0]>=6)m.push(`<div class="msg">Pesquisa do dia: 81 prospects novos (196 matérias lidas). Meta: 72.<span class="t">06:12</span></div>`);
+ if(cena[0]>=8){m.push(`<div class="msg" style="opacity:${cena[0]===8?ap(k*3):1}">${card}<span class="t">08:00</span></div>`);
+  m.push(btns(cena[0]>15||(cena[0]===15&&k>.6)?['Aceitou o convite','Respondeu']:['Abordei','Qualificar','Adiar 1 dia','Descartar'],cena[0]===15&&k>.3&&k<=.6?'Abordei':cena[0]===19&&k<.4?'Aceitou o convite':''));
+  if(cena[0]===8&&k>.4||cena[0]>8)m.push(`<div class="msg" style="opacity:${cena[0]===8?ap((k-.4)*3):1}">${conv}<span class="t">08:00</span></div>`);}
+ if(cena[0]>=15&&(cena[0]>15||k>.4))m.push(`<div class="sys">✓ Pulso · abordado · 08:01</div>`);
+ if(cena[0]>=19&&(cena[0]>19||k>.4))m.push(`<div class="msg" style="opacity:${cena[0]===19?ap((k-.4)*3):1}">Obrigado por aceitar, Rafael! Depois do pré-seed, o que tem pesado mais: fechar os primeiros clubes pagantes ou montar o time comercial?<span class="t">10:40</span></div>`);
+ if(cena[0]>=25){m=[`<div class="sys">dois dias depois</div>`,`<div class="msg" style="opacity:${cena[0]===25?ap(k*3):1}">Reativar: Navi Labs · foco · fit 88
+Abordado há 2 dias, sem resposta.<span class="t">09:00</span></div>`,btns(['Reenviei','Respondeu','Aceitou','Sem resposta'],cena[0]===25&&k>.7?'Reenviei':''),`<div class="msg">Oi, Júlia, passando para retomar: a Navi Labs já sentiu a diferença do aporte nas vendas?<span class="t">09:00</span></div>`];}
+ if(cena[0]>=30){m=[];h=`<div class="stats" style="opacity:${ap(k*3)}">${[['72','alertas enviados'],['61','abordados'],['9','aceitaram'],['3','responderam']].map(s=>`<div class="st"><b>${s[0]}</b><small>${s[1]}</small></div>`).join('')}</div><div class="feed" style="top:120px"><div class="art">Amanhã: pesquisa às 06:00 · 14 reativações às 09:00 · fila de 23<span>status</span></div></div>`;}
+ if(m.length)h=`<div class="chat">${m.join('')}</div>`;}
+S.innerHTML=h;
+</script></body></html>

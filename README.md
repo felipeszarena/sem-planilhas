@@ -2,6 +2,10 @@
 
 **Prospecção ativa no piloto automático.** Todo dia o prospecta lê as notícias do seu mercado, usa o modelo de IA que você já tem para achar quem é seu cliente ideal, monta a mensagem de cada um e te chama no Discord, Telegram ou WhatsApp, dois por vez, com a mensagem pronta para copiar. Você aborda, aperta um botão, e ele cuida do resto: fila, reativação de quem não respondeu e histórico.
 
+![Como o prospecta funciona depois de configurado](docs/video/prospecta-demo.gif)
+
+[Vídeo em MP4](docs/video/prospecta-demo.mp4) · 36 s · dados fictícios
+
 - **Sem dependências.** Node 23.6+ e um arquivo SQLite. Nada para instalar além do Node.
 - **Qualquer IA.** Anthropic, OpenAI (ou qualquer API compatível: OpenRouter, Groq), Gemini ou Ollama local. Ou nenhuma: importe CSV.
 - **Prova antes de mensagem.** Todo prospect vem de uma matéria real, com link. Sem fonte, ele fica marcado para pesquisar mais e não entra na fila.
