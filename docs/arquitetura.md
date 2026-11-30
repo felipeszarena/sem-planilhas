@@ -3,7 +3,7 @@
 ```
 src/
   cli.ts          comandos e o loop do "serve" (1 ciclo por minuto + botões do Telegram + webhook do WhatsApp)
-  config.ts       lê prospecta.config.json e .env
+  config.ts       lê sem-planilhas.config.json e .env
   db.ts           SQLite embutido (node:sqlite): prospects, toques, alertas, execucoes, config
   feeds.ts        RSS/Atom sem dependência
   research.ts     pesquisa: feeds → modelo → prospects com prova

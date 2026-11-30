@@ -1,6 +1,6 @@
 /**
  * Um único "gerar texto" para os provedores mais comuns. Só fetch, sem SDK.
- * PROSPECTA_AI escolhe: anthropic · openai (ou qualquer API compatível) · gemini · ollama.
+ * SEM_PLANILHAS_AI escolhe: anthropic · openai (ou qualquer API compatível) · gemini · ollama.
  */
 export type Provedor = "anthropic" | "openai" | "gemini" | "ollama";
 
@@ -12,14 +12,14 @@ const PADRAO: Record<Provedor, string> = {
 };
 
 export function provedorAtual(): Provedor | null {
-  const p = (process.env.PROSPECTA_AI ?? "").toLowerCase() as Provedor;
+  const p = (process.env.SEM_PLANILHAS_AI ?? "").toLowerCase() as Provedor;
   return p in PADRAO ? p : null;
 }
 
 export async function gerar(prompt: string, opts: { json?: boolean } = {}): Promise<string> {
   const p = provedorAtual();
-  if (!p) throw new Error("Defina PROSPECTA_AI (anthropic, openai, gemini ou ollama) no .env.");
-  const modelo = process.env.PROSPECTA_MODEL || PADRAO[p];
+  if (!p) throw new Error("Defina SEM_PLANILHAS_AI (anthropic, openai, gemini ou ollama) no .env.");
+  const modelo = process.env.SEM_PLANILHAS_MODEL || PADRAO[p];
   const pedir = async (url: string, headers: Record<string, string>, body: unknown) => {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(300_000) });
     if (!r.ok) throw new Error(`${p} ${r.status}: ${(await r.text()).slice(0, 300)}`);

@@ -41,7 +41,7 @@ export async function coletar(feeds: { nome: string; url: string }[]): Promise<{
     feeds.map(async (f, i) => {
       await new Promise((r) => setTimeout(r, i * 300));
       try {
-        const r = await fetch(f.url, { headers: { "User-Agent": "Mozilla/5.0 (prospecta)" }, signal: AbortSignal.timeout(15_000) });
+        const r = await fetch(f.url, { headers: { "User-Agent": "Mozilla/5.0 (sem-planilhas)" }, signal: AbortSignal.timeout(15_000) });
         if (!r.ok) throw new Error(String(r.status));
         return lerFeed(await r.text(), f.nome);
       } catch (e) {

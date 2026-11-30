@@ -4,7 +4,7 @@ import { cartao } from "./index.ts";
 /**
  * Discord por webhook: o mais simples de ligar (Configurações do canal →
  * Integrações → Webhooks). Webhook não recebe cliques, então as ações saem
- * pelo Telegram ou pelo comando "prospecta marcar <id> <ação>".
+ * pelo Telegram ou pelo comando "sem-planilhas marcar <id> <ação>".
  */
 const URL = () => process.env.DISCORD_WEBHOOK_URL;
 export const configurado = () => Boolean(URL());

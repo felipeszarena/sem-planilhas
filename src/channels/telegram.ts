@@ -4,8 +4,8 @@ import { ROTULO } from "../actions.ts";
 
 /**
  * Telegram: crie um bot com o @BotFather, mande /start para ele e use o
- * chat id (o "prospecta init" mostra como achar). Os botões funcionam sem
- * servidor público: o "prospecta serve" busca os cliques (getUpdates).
+ * chat id (o "sem-planilhas init" mostra como achar). Os botões funcionam sem
+ * servidor público: o "sem-planilhas serve" busca os cliques (getUpdates).
  */
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN;
 const CHAT = () => process.env.TELEGRAM_CHAT_ID;

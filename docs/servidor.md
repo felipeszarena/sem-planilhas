@@ -3,7 +3,7 @@
 O `serve` precisa ficar ligado. Opções, da mais simples à mais robusta:
 
 - **No seu computador:** `node src/cli.ts serve` num terminal. Se o computador dormir, os alertas param e voltam quando ele acordar.
-- **pm2:** `npx pm2 start "node src/cli.ts serve" --name prospecta && npx pm2 save`.
+- **pm2:** `npx pm2 start "node src/cli.ts serve" --name sem-planilhas && npx pm2 save`.
 - **Docker:**
 
 ```Dockerfile

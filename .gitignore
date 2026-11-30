@@ -1,5 +1,5 @@
 node_modules/
 .env
-prospecta.config.json
+sem-planilhas.config.json
 data/
 *.db

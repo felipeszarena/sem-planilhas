@@ -11,10 +11,10 @@ export type Config = {
   clipping: { ativo: boolean; hora: number; feeds: { nome: string; url: string }[] };
 };
 
-export const CONFIG_PATH = process.env.PROSPECTA_CONFIG ?? "prospecta.config.json";
+export const CONFIG_PATH = process.env.SEM_PLANILHAS_CONFIG ?? "sem-planilhas.config.json";
 
 export function lerConfig(path = CONFIG_PATH): Config {
-  if (!existsSync(path)) throw new Error(`Não achei ${path}. Rode "prospecta init" para criar a partir do exemplo.`);
+  if (!existsSync(path)) throw new Error(`Não achei ${path}. Rode "sem-planilhas init" para criar a partir do exemplo.`);
   return JSON.parse(readFileSync(path, "utf8")) as Config;
 }
 

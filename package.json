@@ -1,9 +1,9 @@
 {
-  "name": "prospecta",
+  "name": "sem-planilhas",
   "version": "0.1.0",
   "description": "Prospecção ativa no piloto automático: pesquisa diária com o modelo de IA que você já usa, fila de abordagem com mensagem pronta e alertas no Discord, Telegram ou WhatsApp.",
   "type": "module",
-  "bin": { "prospecta": "./src/cli.ts" },
+  "bin": { "sem-planilhas": "./src/cli.ts" },
   "scripts": {
     "start": "node src/cli.ts serve",
     "test": "node --test test/*.test.ts"

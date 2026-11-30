@@ -9,7 +9,7 @@ export type Prospect = {
   mensagem: string | null; status: Status; ultimo_toque: string | null; alertado_em: string | null; adiado_ate: string | null; pesquisar_mais: number;
 };
 
-export const DB_PATH = process.env.PROSPECTA_DB ?? "data/prospecta.db";
+export const DB_PATH = process.env.SEM_PLANILHAS_DB ?? "data/sem-planilhas.db";
 
 /** SQLite embutido no Node: um arquivo, sem servidor. */
 export function abrir(path = DB_PATH) {

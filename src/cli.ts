@@ -65,9 +65,9 @@ async function main() {
 }
 
 function ajuda() {
-  console.log(`prospecta — prospecção ativa no piloto automático
+  console.log(`Sem Planilhas — prospecção ativa no piloto automático
 
-  init                    cria prospecta.config.json e .env a partir dos exemplos
+  init                    cria sem-planilhas.config.json e .env a partir dos exemplos
   serve                   roda tudo: pesquisa diária, alertas, reativação, clipping e botões do Telegram
   pesquisar               roda a pesquisa agora
   importar <arquivo>      importa prospects de CSV ou JSON (sem IA)
@@ -80,17 +80,17 @@ function ajuda() {
 }
 
 function init() {
-  if (!existsSync(CONFIG_PATH)) copyFileSync("prospecta.config.example.json", CONFIG_PATH);
+  if (!existsSync(CONFIG_PATH)) copyFileSync("sem-planilhas.config.example.json", CONFIG_PATH);
   if (!existsSync(".env")) copyFileSync(".env.example", ".env");
   console.log(`Pronto. Agora:
-  1. Edite prospecta.config.json com o seu negócio, cliente ideal e régua de mensagens.
-  2. No .env, escolha o provedor de IA (PROSPECTA_AI) e preencha a chave dele.
+  1. Edite sem-planilhas.config.json com o seu negócio, cliente ideal e régua de mensagens.
+  2. No .env, escolha o provedor de IA (SEM_PLANILHAS_AI) e preencha a chave dele.
   3. Ligue pelo menos um canal (Discord webhook, Telegram ou WhatsApp). Veja docs/canais.md.
   4. Rode: node src/cli.ts serve`);
 }
 
 function importar(db: ReturnType<typeof abrir>, arquivo?: string) {
-  if (!arquivo) throw new Error("Informe o arquivo: prospecta importar lista.csv");
+  if (!arquivo) throw new Error("Informe o arquivo: sem-planilhas importar lista.csv");
   const txt = readFileSync(arquivo, "utf8");
   let linhas: Record<string, string>[];
   if (arquivo.endsWith(".json")) linhas = JSON.parse(txt);
@@ -129,7 +129,7 @@ export function lerCsv(txt: string): string[][] {
 }
 
 async function serve(db: ReturnType<typeof abrir>, cfg: ReturnType<typeof lerConfig>) {
-  log("prospecta rodando. Ctrl+C para parar.");
+  log("sem-planilhas rodando. Ctrl+C para parar.");
   const rodar = async () => {
     try {
       const f = await tick(db, cfg);
@@ -167,8 +167,8 @@ async function serve(db: ReturnType<typeof abrir>, cfg: ReturnType<typeof lerCon
     })();
   }
 
-  // Webhook do WhatsApp (opcional): PROSPECTA_PORT=3000 e um túnel público.
-  const porta = Number(process.env.PROSPECTA_PORT ?? 0);
+  // Webhook do WhatsApp (opcional): SEM_PLANILHAS_PORT=3000 e um túnel público.
+  const porta = Number(process.env.SEM_PLANILHAS_PORT ?? 0);
   if (porta) {
     createServer(async (req, res) => {
       const url = new URL(req.url ?? "/", "http://x");

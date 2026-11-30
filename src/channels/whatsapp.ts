@@ -5,7 +5,7 @@ import { ROTULO } from "../actions.ts";
 /**
  * WhatsApp Cloud API (Meta): número de teste grátis no developers.facebook.com.
  * Botões de resposta (até 3) chegam por webhook — exigem URL pública
- * ("prospecta serve --porta 3000" atrás de um túnel). Sem webhook, o
+ * ("sem-planilhas serve --porta 3000" atrás de um túnel). Sem webhook, o
  * WhatsApp só avisa, e as ações saem pelo Telegram ou pela linha de comando.
  */
 const TOKEN = () => process.env.WHATSAPP_TOKEN;

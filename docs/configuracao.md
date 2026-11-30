@@ -1,6 +1,6 @@
 # Configuração
 
-Tudo o que é do seu negócio fica no `prospecta.config.json` (criado pelo `init`). Nada disso vai para o código.
+Tudo o que é do seu negócio fica no `sem-planilhas.config.json` (criado pelo `init`). Nada disso vai para o código.
 
 ## negocio
 

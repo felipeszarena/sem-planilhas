@@ -46,7 +46,7 @@ export async function clipping(cfg: Config, agora = Date.now()) {
   return sel.length;
 }
 
-/** Chamado a cada minuto pelo "prospecta serve" (ou pelo cron do sistema). */
+/** Chamado a cada minuto pelo "sem-planilhas serve" (ou pelo cron do sistema). */
 export async function tick(db: DB, cfg: Config, agora = Date.now()) {
   const feito: string[] = [];
   if (ler(db, "pausado_ate") && Date.parse(ler(db, "pausado_ate")!) > agora) return ["pausado"];
