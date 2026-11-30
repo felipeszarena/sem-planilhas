@@ -11,7 +11,7 @@ type Achado = { empresa: string; site?: string; contato?: string; cargo?: string
  * quem bate com o cliente ideal. O link da matéria é a prova do gatilho;
  * o modelo não pode inventar empresa que não esteja na lista.
  */
-export async function pesquisar(db: DB, cfg: Config, agora = Date.now()) {
+export async function pesquisar(db: DB, cfg: Config, agora = Date.now(), gerarTexto: (prompt: string) => Promise<string> = (pr) => gerar(pr, { json: true })) {
   const feeds = [...cfg.clipping.feeds];
   const { materias, falhas } = await coletar(feeds);
   const lista = recentes(materias, agora, 72).slice(0, 200);
@@ -29,7 +29,7 @@ Responda só com um JSON: {"prospects": [...]}. No máximo ${cfg.ritmo.pesquisaP
 Matérias:
 ${lista.map((m, i) => `${i + 1}. ${m.titulo} — ${m.fonte} — ${m.link}${m.resumo ? ` — ${m.resumo.slice(0, 200)}` : ""}`).join("\n")}`;
 
-  const { prospects = [] } = extrairJson<{ prospects: Achado[] }>(await gerar(prompt, { json: true }));
+  const { prospects = [] } = extrairJson<{ prospects: Achado[] }>(await gerarTexto(prompt));
   const links = new Set(lista.map((m) => m.link));
   const ins = db.prepare(`insert or ignore into prospects (empresa, site, contato, cargo, linkedin, faixa, fit, gatilho, gatilho_url, fonte, mensagem, pesquisar_mais) values (?,?,?,?,?,?,?,?,?,?,?,?)`);
   const existe = db.prepare("select 1 from prospects where lower(empresa) = lower(?)");
