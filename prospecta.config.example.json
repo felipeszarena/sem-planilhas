@@ -1,0 +1,41 @@
+{
+  "negocio": {
+    "nome": "Sua empresa",
+    "oferta": "O que você vende, em uma frase",
+    "clienteIdeal": "Quem é o cliente ideal: setor, momento, sinais de que precisa de você agora",
+    "foraDoPerfil": "Quem não atender (setores, portes, situações)",
+    "fontes": ["Portais e comunidades onde esses clientes aparecem (ex.: notícias de rodada, batches de aceleradoras)"],
+    "idioma": "pt-BR"
+  },
+  "faixas": {
+    "foco": "Cliente ideal hoje: régua completa, objetivo é conversar",
+    "radar": "Maduro demais ou cedo demais: contato leve, sem proposta"
+  },
+  "regua": {
+    "convite": "Oi, {nome}! Vi {gatilho}. Sou {seu_nome}, {sua_frase}. Topa conectar?",
+    "posAceite": "Obrigado por aceitar, {nome}. {pergunta}",
+    "followUp": "Oi, {nome}, passando para retomar: {pergunta}"
+  },
+  "voce": { "nome": "Seu nome", "frase": "o que você faz, em poucas palavras" },
+  "ritmo": {
+    "metaDiaria": 72,
+    "pesquisaPorDia": 80,
+    "inicio": 8,
+    "fim": 20,
+    "intervaloMin": 20,
+    "porAlerta": 2,
+    "horaReativacao": 9,
+    "diasParaReativar": 2,
+    "fuso": "America/Sao_Paulo"
+  },
+  "canais": ["discord", "telegram"],
+  "clipping": {
+    "ativo": true,
+    "hora": 7,
+    "feeds": [
+      { "nome": "Startups.com.br", "url": "https://startups.com.br/feed/" },
+      { "nome": "NeoFeed", "url": "https://neofeed.com.br/feed/" },
+      { "nome": "Google Notícias · aportes", "url": "https://news.google.com/rss/search?q=startup+aporte+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419" }
+    ]
+  }
+}
