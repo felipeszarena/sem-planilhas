@@ -26,8 +26,12 @@ async function main() {
   const db = abrir();
 
   switch (cmd) {
-    case "pesquisar":
-      return log(await pesquisar(db, cfg));
+    case "pesquisar": {
+      const icp = args.find((a) => a.startsWith("--icp="))?.split("=")[1];
+      return log(await pesquisar(db, cfg, Date.now(), undefined, icp));
+    }
+    case "icps":
+      return console.table((cfg.icps ?? []).map((i) => ({ id: i.id, nome: i.nome, quem: i.clienteIdeal.slice(0, 70) })));
     case "importar":
       return importar(db, args[0]);
     case "fila": {
@@ -77,7 +81,8 @@ function ajuda() {
   mcp                     servidor MCP (stdio), usado pela IA
   init                    cria sem-planilhas.config.json e .env a partir dos exemplos
   serve                   roda tudo: pesquisa diária, alertas, reativação, clipping e botões do Telegram
-  pesquisar               roda a pesquisa agora
+  pesquisar [--icp=id]    roda a pesquisa agora: geral ou de um ICP
+  icps                    lista os ICPs do config
   importar <arquivo>      importa prospects de CSV ou JSON (sem IA)
   fila                    mostra os próximos da fila
   alertar [reativacao]    manda o próximo alerta agora

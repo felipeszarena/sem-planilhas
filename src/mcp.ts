@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { createInterface } from "node:readline";
-import { CONFIG_PATH, lerConfig, type Config } from "./config.ts";
+import { briefDaPesquisa, CONFIG_PATH, lerConfig, type Config } from "./config.ts";
 import { abrir, type DB, type Prospect } from "./db.ts";
 import { ACOES, aplicar, type Acao } from "./actions.ts";
 import { filaAbordagem } from "./queue.ts";
@@ -23,7 +23,7 @@ function configOuNada(): Config | null {
   return existsSync(CONFIG_PATH) ? lerConfig() : null;
 }
 
-const resumo = (p: Prospect) => ({ id: p.id, empresa: p.empresa, contato: p.contato, cargo: p.cargo, faixa: p.faixa, fit: p.fit, status: p.status, gatilho: p.gatilho, gatilho_url: p.gatilho_url, pesquisar_mais: Boolean(p.pesquisar_mais) });
+const resumo = (p: Prospect) => ({ id: p.id, icp: p.icp ?? "geral", empresa: p.empresa, contato: p.contato, cargo: p.cargo, faixa: p.faixa, fit: p.fit, status: p.status, gatilho: p.gatilho, gatilho_url: p.gatilho_url, pesquisar_mais: Boolean(p.pesquisar_mais) });
 
 export const FERRAMENTAS: Record<string, Ferramenta> = {
   status: {
@@ -37,6 +37,7 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
         na_fila: filaAbordagem(db.prepare("select * from prospects").all() as Prospect[]).length,
         abordados_hoje: c("select count(*) n from alertas where acao = 'abordei' and date(acao_em) = date('now')"),
         dossies: c("select count(*) n from dossies"),
+        icps: (configOuNada()?.icps ?? []).map((i) => ({ id: i.id, nome: i.nome })),
       };
     },
   },
@@ -60,6 +61,17 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
     },
   },
 
+  brief_da_pesquisa: {
+    descricao:
+      "O pedido de pesquisa pronto para seguir: geral ou estreitado por um ICP (recorte do cliente ideal). Use antes de pesquisar na web ou de chamar o hyperresearch, e passe o mesmo icp ao adicionar_prospect.",
+    schema: obj({ icp: txt('id do ICP (veja status ou ler_config); vazio ou "geral" = pesquisa geral') }),
+    rodar(_db, a) {
+      const cfg = configOuNada();
+      if (!cfg) throw new Error("Sem config ainda. Monte o cliente ideal e grave com salvar_config.");
+      return { icp: a.icp || "geral", brief: briefDaPesquisa(cfg, a.icp ? String(a.icp) : null) };
+    },
+  },
+
   fila_do_dia: {
     descricao: "Próximos prospects a abordar, na ordem da fila (qualificados e foco primeiro; sem prova não entram), com a mensagem pronta.",
     schema: obj({ limite: num("Quantos (padrão 10)") }),
@@ -71,12 +83,12 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
 
   listar_prospects: {
     descricao: "Busca prospects por etapa ou por texto (empresa, contato, gatilho).",
-    schema: obj({ status: txt("identificado | qualificado | abordado | respondeu | reuniao | convertido | descartado"), busca: txt("Texto livre"), limite: num("Padrão 30") }),
+    schema: obj({ status: txt("identificado | qualificado | abordado | respondeu | reuniao | convertido | descartado"), busca: txt("Texto livre"), icp: txt('id do ICP, ou "geral" para os da pesquisa geral'), limite: num("Padrão 30") }),
     rodar(db, a) {
       const busca = a.busca ? `%${String(a.busca).toLowerCase()}%` : null;
       const ps = db
-        .prepare(`select * from prospects where (? is null or status = ?) and (? is null or lower(empresa || ' ' || coalesce(contato,'') || ' ' || coalesce(gatilho,'')) like ?) order by id desc limit ?`)
-        .all((a.status as string) ?? null, (a.status as string) ?? null, busca, busca, Number(a.limite) || 30) as Prospect[];
+        .prepare(`select * from prospects where (? is null or status = ?) and (? is null or coalesce(icp, 'geral') = ?) and (? is null or lower(empresa || ' ' || coalesce(contato,'') || ' ' || coalesce(gatilho,'')) like ?) order by id desc limit ?`)
+        .all((a.status as string) ?? null, (a.status as string) ?? null, (a.icp as string) ?? null, (a.icp as string) ?? null, busca, busca, Number(a.limite) || 30) as Prospect[];
       return ps.map(resumo);
     },
   },
@@ -98,6 +110,7 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
         pergunta: txt("Pergunta curta para abrir conversa sobre o gatilho"),
         mensagem: txt("Mensagem pronta (opcional)"),
         fonte: txt("De onde veio (ex.: hyperresearch · estudo de mercado)"),
+        icp: txt("id do ICP da pesquisa que achou a empresa (vazio = geral)"),
       },
       ["empresa"]
     ),
@@ -106,11 +119,14 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
       const empresa = s("empresa")!;
       if (db.prepare("select 1 from prospects where lower(empresa) = lower(?)").get(empresa)) return { ok: false, motivo: "Já existe na base" };
       const cfg = configOuNada();
-      const mensagem = s("mensagem") ?? (cfg ? montarMensagem(cfg, { empresa, contato: s("contato"), gatilho: s("gatilho"), pergunta: s("pergunta") }) : null);
+      const icp = s("icp") === "geral" ? null : s("icp");
+      if (icp && !cfg?.icps?.some((i) => i.id === icp)) throw new Error(`ICP "${icp}" não existe no config.`);
+      const regua = icp && cfg ? { ...cfg, regua: { ...cfg.regua, convite: cfg.icps!.find((i) => i.id === icp)!.convite || cfg.regua.convite } } : cfg;
+      const mensagem = s("mensagem") ?? (regua ? montarMensagem(regua, { empresa, contato: s("contato"), gatilho: s("gatilho"), pergunta: s("pergunta") }) : null);
       const provado = Boolean(s("gatilho_url")?.startsWith("http"));
       const r = db
-        .prepare("insert or ignore into prospects (empresa, site, contato, cargo, linkedin, faixa, fit, gatilho, gatilho_url, fonte, mensagem, pesquisar_mais) values (?,?,?,?,?,?,?,?,?,?,?,?)")
-        .run(empresa, s("site")?.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? null, s("contato"), s("cargo"), s("linkedin"), a.faixa === "radar" ? "radar" : "foco", Number(a.fit) || null, s("gatilho"), s("gatilho_url"), s("fonte") ?? "MCP", mensagem, provado ? 0 : 1);
+        .prepare("insert or ignore into prospects (empresa, site, contato, cargo, linkedin, faixa, fit, gatilho, gatilho_url, fonte, mensagem, pesquisar_mais, icp) values (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .run(empresa, s("site")?.replace(/^https?:\/\//, "").replace(/\/$/, "") ?? null, s("contato"), s("cargo"), s("linkedin"), a.faixa === "radar" ? "radar" : "foco", Number(a.fit) || null, s("gatilho"), s("gatilho_url"), s("fonte") ?? "MCP", mensagem, provado ? 0 : 1, icp);
       if (!r.changes) return { ok: false, motivo: "Site já cadastrado em outra empresa" };
       const aviso = !provado ? "Sem link de prova: marcado para pesquisar mais" : !mensagem ? "Sem mensagem: grave o config (salvar_config) ou mande a mensagem" : undefined;
       return { ok: true, id: Number(r.lastInsertRowid), na_fila: provado && Boolean(mensagem), aviso };

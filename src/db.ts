@@ -6,7 +6,7 @@ export type Status = "identificado" | "qualificado" | "abordado" | "respondeu" |
 export type Prospect = {
   id: number; criado_em: string; empresa: string; site: string | null; contato: string | null; cargo: string | null; linkedin: string | null;
   faixa: "foco" | "radar" | null; fit: number | null; gatilho: string | null; gatilho_url: string | null; fonte: string | null;
-  mensagem: string | null; status: Status; ultimo_toque: string | null; alertado_em: string | null; adiado_ate: string | null; pesquisar_mais: number;
+  mensagem: string | null; status: Status; ultimo_toque: string | null; alertado_em: string | null; adiado_ate: string | null; pesquisar_mais: number; icp: string | null;
 };
 
 export const DB_PATH = process.env.SEM_PLANILHAS_DB ?? "data/sem-planilhas.db";
@@ -30,6 +30,9 @@ export function abrir(path = DB_PATH) {
     create table if not exists config (chave text primary key, valor text);
     create table if not exists dossies (id integer primary key, criado_em text not null default (datetime('now')), prospect_id integer, tipo text not null, titulo text not null, conteudo text not null, fontes text);
   `);
+  // Colunas novas em bases antigas.
+  const cols = new Set((db.prepare("pragma table_info(prospects)").all() as { name: string }[]).map((c) => c.name));
+  if (!cols.has("icp")) db.exec("alter table prospects add column icp text");
   return db;
 }
 export type DB = ReturnType<typeof abrir>;

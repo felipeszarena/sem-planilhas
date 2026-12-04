@@ -27,6 +27,16 @@ Variáveis: `{nome}` (primeiro nome do contato), `{gatilho}`, `{empresa}`, `{seu
 - **Pós-aceite**: agradece e faz a pergunta. `Obrigado por aceitar, {nome}. {pergunta}`
 - **Follow-up** (2 dias sem resposta): retoma a pergunta, sem cobrar.
 
+## ICPs: recortes do cliente ideal
+
+O cliente ideal das 8 perguntas é o **geral**. Um ICP estreita esse geral para uma pesquisa específica (ex.: "SaaS que acabou de captar", "estúdio de games com edital"). No config, em `icps`:
+
+```json
+{ "id": "saas-pos-seed", "nome": "SaaS pós-seed", "clienteIdeal": "quem procurar neste recorte", "sinal": "opcional", "fontes": ["opcional"], "feeds": [], "convite": "opcional" }
+```
+
+Campo ausente usa o do geral. A pesquisa geral roda todo dia; a de um ICP, quando a pessoa pedir (`sem-planilhas pesquisar --icp=saas-pos-seed` ou pelo `brief_da_pesquisa`). Toda empresa guarda de qual ICP veio.
+
 ## Rubrica de fit (0 a 100)
 
 | Critério | Peso | Pergunta |
