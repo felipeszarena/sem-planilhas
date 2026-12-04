@@ -11,6 +11,12 @@ type Achado = { empresa: string; site?: string; contato?: string; cargo?: string
  * quem bate com o cliente ideal. O link da matéria é a prova do gatilho;
  * o modelo não pode inventar empresa que não esteja na lista.
  */
+/** A régua preenchida para um prospect: convite, pós-aceite e follow-up. */
+export function montarMensagem(cfg: Config, a: { empresa: string; contato?: string | null; gatilho?: string | null; pergunta?: string | null }): string {
+  const v = { nome: a.contato?.split(" ")[0] ?? "", gatilho: a.gatilho, empresa: a.empresa, seu_nome: cfg.voce.nome, sua_frase: cfg.voce.frase, pergunta: a.pergunta ?? "" };
+  return [`1. CONVITE\n${preencher(cfg.regua.convite, v)}`, `2. APÓS O ACEITE\n${preencher(cfg.regua.posAceite, v)}`, `3. FOLLOW-UP\n${preencher(cfg.regua.followUp, v)}`].join("\n\n");
+}
+
 export async function pesquisar(db: DB, cfg: Config, agora = Date.now(), gerarTexto: (prompt: string) => Promise<string> = (pr) => gerar(pr, { json: true })) {
   const feeds = [...cfg.clipping.feeds];
   const { materias, falhas } = await coletar(feeds);
@@ -39,8 +45,7 @@ ${lista.map((m, i) => `${i + 1}. ${m.titulo} — ${m.fonte} — ${m.link}${m.res
     if (!a.empresa || existe.get(a.empresa)) continue;
     // Regra de prova: gatilho precisa apontar para uma matéria que foi lida.
     const provado = Boolean(a.gatilho_url && links.has(a.gatilho_url));
-    const v = { nome: a.contato?.split(" ")[0] ?? "", gatilho: a.gatilho, empresa: a.empresa, seu_nome: cfg.voce.nome, sua_frase: cfg.voce.frase, pergunta: a.pergunta ?? "" };
-    const mensagem = [`1. CONVITE\n${preencher(cfg.regua.convite, v)}`, `2. APÓS O ACEITE\n${preencher(cfg.regua.posAceite, v)}`, `3. FOLLOW-UP\n${preencher(cfg.regua.followUp, v)}`].join("\n\n");
+    const mensagem = montarMensagem(cfg, a);
     const r = ins.run(a.empresa, a.site?.replace(/^https?:\/\//, "").replace(/\/$/, "") || null, a.contato ?? null, a.cargo ?? null, a.linkedin ?? null, a.faixa === "radar" ? "radar" : "foco", a.fit ?? null, a.gatilho ?? null, a.gatilho_url ?? null, fonte, mensagem, provado ? 0 : 1);
     novos += Number(r.changes);
   }

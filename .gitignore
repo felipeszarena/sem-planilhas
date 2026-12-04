@@ -3,3 +3,4 @@ node_modules/
 sem-planilhas.config.json
 data/
 *.db
+dist/

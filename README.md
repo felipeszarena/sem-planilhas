@@ -7,6 +7,7 @@
 [Vídeo em MP4](docs/video/sem-planilhas-demo.mp4) · 36 s · dados fictícios
 
 - **Sem dependências.** Node 23.6+ e um arquivo SQLite. Nada para instalar além do Node.
+- **Skill + MCP.** Funciona dentro do Claude Code e do Codex, com pesquisa profunda opcional (hyperresearch).
 - **Qualquer IA.** Anthropic, OpenAI (ou qualquer API compatível: OpenRouter, Groq), Gemini ou Ollama local. Ou nenhuma: importe CSV.
 - **Prova antes de mensagem.** Todo prospect vem de uma matéria real, com link. Sem fonte, ele fica marcado para pesquisar mais e não entra na fila.
 - **Seu ritmo.** Meta diária, janela de horário, intervalo e régua de mensagens no `sem-planilhas.config.json`.
@@ -16,11 +17,30 @@
 ## Começar em 5 minutos
 
 ```bash
-git clone <este repositório> sem-planilhas && cd sem-planilhas
-node src/cli.ts init          # cria sem-planilhas.config.json e .env
+npx sem-planilhas init        # cria sem-planilhas.config.json e .env
 # edite o config (seu negócio, cliente ideal, régua) e o .env (IA e canais)
-node src/cli.ts serve         # liga tudo
+npx sem-planilhas serve       # liga tudo
 ```
+
+## Usar com Claude Code ou Codex
+
+Na pasta do seu projeto:
+
+```bash
+npx sem-planilhas instalar                 # detecta Claude Code e/ou Codex
+npx sem-planilhas instalar --hyperresearch # + pesquisa profunda (Python 3.11+)
+```
+
+Isso instala a **skill** com a metodologia (cliente ideal em 8 perguntas, rubrica de fit, régua de mensagens, regra de prova) e liga o **MCP** `sem-planilhas`, que dá à sua IA acesso à base: `status`, `ler_config`, `salvar_config`, `fila_do_dia`, `listar_prospects`, `adicionar_prospect`, `marcar`, `salvar_dossie` e `ler_dossies`.
+
+Depois, abra a IA na pasta e peça: *"monte meu cliente ideal com o sem-planilhas"*, *"estude o mercado e encha minha base"* ou *"quem eu abordo hoje?"*.
+
+**Pesquisa profunda (opcional).** Com [hyperresearch](https://github.com/jordan-gibbs/hyperresearch) (MIT), o estudo de mercado e o dossiê de conta leem centenas de fontes com citação conferida, e o relatório volta para a base como dossiê. Leva de 30 min a mais de uma hora por estudo: fica para o começo e para contas promissoras, não para a rotina diária.
+
+| | Skill | MCP | hyperresearch |
+|---|---|---|---|
+| Claude Code | `.claude/skills/sem-planilhas` | `.mcp.json` | `/hyperresearch` |
+| Codex | `.agents/skills/sem-planilhas` | `.codex/config.toml` | `$hyperresearch` |
 
 ## Como funciona
 

@@ -28,6 +28,7 @@ export function abrir(path = DB_PATH) {
     create table if not exists alertas (id integer primary key, criado_em text not null default (datetime('now')), prospect_id integer not null, tipo text not null, canal text, acao text, acao_em text);
     create table if not exists execucoes (id integer primary key, criado_em text not null default (datetime('now')), tipo text not null, detalhe text);
     create table if not exists config (chave text primary key, valor text);
+    create table if not exists dossies (id integer primary key, criado_em text not null default (datetime('now')), prospect_id integer, tipo text not null, titulo text not null, conteudo text not null, fontes text);
   `);
   return db;
 }

@@ -9,6 +9,9 @@ import { alertar, clipping, pausar, tick } from "./scheduler.ts";
 import { filaAbordagem } from "./queue.ts";
 import { api as telegram, configurado as telegramOk } from "./channels/telegram.ts";
 import { provedorAtual } from "./llm.ts";
+import { servirMcp } from "./mcp.ts";
+import { instalar, lerArgs, PACOTE } from "./instalar.ts";
+import { join } from "node:path";
 
 carregarEnv();
 const [cmd, ...args] = process.argv.slice(2);
@@ -17,6 +20,8 @@ const log = (...a: unknown[]) => console.log(new Date().toLocaleTimeString("pt-B
 async function main() {
   if (!cmd || cmd === "ajuda" || cmd === "help") return ajuda();
   if (cmd === "init") return init();
+  if (cmd === "mcp") return servirMcp();
+  if (cmd === "instalar" || cmd === "install") return void (await instalar(lerArgs(args)));
   const cfg = lerConfig();
   const db = abrir();
 
@@ -67,6 +72,9 @@ async function main() {
 function ajuda() {
   console.log(`Sem Planilhas — prospecção ativa no piloto automático
 
+  instalar                liga a skill e o MCP no Claude Code e/ou Codex desta pasta
+                          --alvo=claude|codex|todos   --hyperresearch | --sem-hyperresearch
+  mcp                     servidor MCP (stdio), usado pela IA
   init                    cria sem-planilhas.config.json e .env a partir dos exemplos
   serve                   roda tudo: pesquisa diária, alertas, reativação, clipping e botões do Telegram
   pesquisar               roda a pesquisa agora
@@ -80,13 +88,13 @@ function ajuda() {
 }
 
 function init() {
-  if (!existsSync(CONFIG_PATH)) copyFileSync("sem-planilhas.config.example.json", CONFIG_PATH);
-  if (!existsSync(".env")) copyFileSync(".env.example", ".env");
+  if (!existsSync(CONFIG_PATH)) copyFileSync(join(PACOTE, "sem-planilhas.config.example.json"), CONFIG_PATH);
+  if (!existsSync(".env")) copyFileSync(join(PACOTE, "env.example"), ".env");
   console.log(`Pronto. Agora:
   1. Edite sem-planilhas.config.json com o seu negócio, cliente ideal e régua de mensagens.
   2. No .env, escolha o provedor de IA (SEM_PLANILHAS_AI) e preencha a chave dele.
   3. Ligue pelo menos um canal (Discord webhook, Telegram ou WhatsApp). Veja docs/canais.md.
-  4. Rode: node src/cli.ts serve`);
+  4. Rode: npx sem-planilhas serve`);
 }
 
 function importar(db: ReturnType<typeof abrir>, arquivo?: string) {
