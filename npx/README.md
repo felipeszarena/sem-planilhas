@@ -42,6 +42,19 @@ Depois, abra a IA na pasta e peça: *"monte meu cliente ideal com o sem-planilha
 | Claude Code | `.claude/skills/sem-planilhas` | `.mcp.json` | `/hyperresearch` |
 | Codex | `.agents/skills/sem-planilhas` | `.codex/config.toml` | `$hyperresearch` |
 
+## Rotinas com a sua IA
+
+Com o Sem Planilhas no ar, a pesquisa pode rodar sozinha no seu computador, com o Claude Code ou o Codex, dentro do limite do seu plano:
+
+```bash
+npx sem-planilhas rotina instalar --agente claude --icp geral --hora 6 --dias 1,2,3,4,5 --mcp "SEU_ENDERECO_MCP"
+npx sem-planilhas rotina listar
+npx sem-planilhas rotina rodar geral-6h     # testa agora
+npx sem-planilhas rotina remover geral-6h
+```
+
+O endereço MCP é gerado em Conexões, no app, e fica guardado só em `~/.sem-planilhas/rotinas.json` (permissão 600). O log de cada rotina fica em `~/.sem-planilhas/logs/`.
+
 ## Como funciona
 
 ```

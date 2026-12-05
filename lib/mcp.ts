@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { repo, isDemo } from "@/lib/data";
 import { hashToken } from "@/lib/cofre";
 import { briefDaPesquisa, lerIcps, nomeDoIcp } from "@/lib/icp";
-import { filaDoDia, faltaNoPerfil, lerEdicao, STATUS_PROSPECT, type NovoProspect, type Prospect, type StatusProspect } from "@/lib/prospeccao";
+import { CONFIG_VAZIA, filaDoDia, faltaNoPerfil, lerEdicao, STATUS_PROSPECT, type NovoProspect, type Prospect, type StatusProspect } from "@/lib/prospeccao";
 import { CORE_VERSION as VERSION } from "@/lib/version";
 
 /**
@@ -104,6 +104,18 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
       };
       const [p] = await r.createProspects([novo]);
       return { ok: true, id: p?.id, na_fila: true };
+    },
+  },
+  concluir_rotina: {
+    descricao: "Fecha uma pesquisa agendada: registra quantas empresas novas foram gravadas, para aparecer em Rotinas e Conexões.",
+    schema: obj({ novas: num("Quantas empresas novas você gravou"), icp: txt('id do ICP pesquisado, ou "geral"') }, ["novas"]),
+    async rodar(a) {
+      const r = repo();
+      const s = await r.getSettings();
+      const em = new Date().toISOString();
+      const icp = a.icp && a.icp !== "geral" ? String(a.icp).slice(0, 40) : null;
+      await r.updateSettings({ prospeccao: { ...CONFIG_VAZIA, ...s.prospeccao, pesquisa_em: em, ultima: { em, icp, novas: Math.max(0, Math.round(Number(a.novas) || 0)), lidas: 0, erro: null, origem: "agendada" } } });
+      return { ok: true };
     },
   },
   fila_do_dia: {

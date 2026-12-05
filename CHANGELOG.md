@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.0 — Rotinas
+
+- **Pesquisas agendadas:** geral ou por ICP, nos dias e horários escolhidos. Pela chave de API, o próprio sistema pesquisa; pelo Claude Code ou Codex, o pacote `npx sem-planilhas rotina` agenda no seu computador e usa o limite do seu plano.
+- **Alerta de abordagem:** a fila do dia no Discord (webhook, ações por link de confirmação) ou no Telegram (bot com botões), em janela, intervalo e quantidade definidos, com a retomada de quem não respondeu.
+- **Agendador:** `GET /api/cron/rotinas` (a cada 10 minutos, ou uma vez por dia na Vercel grátis). `/api/cron/pesquisa` continua funcionando.
+- MCP: ferramenta `concluir_rotina`.
+
 ## v1.1.0 — primeira versão aberta do Sem Planilhas
 
 - **Prospecção** com fila do dia, prova por link, mensagem pronta e retomada em 3 dias.

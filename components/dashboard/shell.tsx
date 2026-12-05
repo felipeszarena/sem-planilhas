@@ -10,7 +10,6 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { breadcrumb, isActive, NAV_GROUPS } from "@/lib/nav";
-import { useTheme } from "@/lib/theme-context";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,7 +35,6 @@ export function DashboardShell({
 }) {
   const pathname = usePathname();
   const crumb = breadcrumb(pathname);
-  const { resolvedTheme } = useTheme();
   const initial = studioName.trim().charAt(0).toUpperCase() || "E";
 
   const workspace = (
@@ -128,7 +126,7 @@ export function DashboardShell({
             rel="noreferrer"
             className="label-micro text-muted-foreground transition-colors hover:text-foreground"
           >
-            Sem Planilhas · código aberto
+            Código aberto
           </a>
         </div>
       </aside>

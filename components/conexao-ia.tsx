@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { Check, Copy, KeyRound, PlugZap } from "lucide-react";
 import { toast } from "sonner";
-import { definirAutomatica, gerarEnderecoMcp, removerChaveIA, revogarMcp, salvarChaveIA } from "@/app/dashboard/conexoes/actions";
+import { gerarEnderecoMcp, removerChaveIA, revogarMcp, salvarChaveIA } from "@/app/dashboard/conexoes/actions";
 import { Selecionar } from "@/components/os/selecionar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,7 @@ function Copiavel({ rotulo, texto }: { rotulo: string; texto: string }) {
 }
 
 /** As duas formas de ligar a IA: chave de API (o sistema pesquisa) ou MCP (a sua IA pesquisa e grava). */
-export function ConexaoIA({ api, automatica, mcp, ultima, demo }: Props) {
+export function ConexaoIA({ api, mcp, ultima, demo }: Props) {
   const [modo, setModo] = useState<"api" | "mcp">(api || !mcp ? "api" : "mcp");
   const [provedor, setProvedor] = useState(api?.provedor ?? "anthropic");
   const [modelo, setModelo] = useState(api?.modelo ?? PROVEDORES[0].modelo);
@@ -58,7 +58,7 @@ export function ConexaoIA({ api, automatica, mcp, ultima, demo }: Props) {
           {api ? (
             <>
               <p className="flex flex-wrap items-center gap-2 text-sm"><Check className="size-4 text-success-text" aria-hidden /><span>{PROVEDORES.find((x) => x.id === api.provedor)?.nome} · <code className="font-mono text-[13px]">{api.modelo}</code> · chave terminada em {api.final}</span></p>
-              <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={automatica} disabled={ocupado} onChange={(e) => fazer(() => definirAutomatica(e.target.checked), e.target.checked ? "Pesquisa diária ligada" : "Pesquisa diária desligada")} /><span><span className="font-medium">Pesquisar sozinho todo dia</span><span className="block text-muted-foreground">Uma pesquisa geral por dia, de manhã. Os ICPs você pesquisa quando quiser, em Prospecção.</span></span></label>
+              <p className="text-sm text-muted-foreground">Para pesquisar sozinho todo dia (geral ou por ICP), crie uma pesquisa em <a className="underline underline-offset-4" href="/dashboard/rotinas">Rotinas</a>.</p>
               <Button type="button" variant="ghost" size="compact" disabled={ocupado} onClick={() => fazer(removerChaveIA, "Chave removida")}>Remover a chave</Button>
             </>
           ) : (

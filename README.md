@@ -12,6 +12,7 @@ pesquisa com prova → fila do dia → conversa → lead → proposta → contra
 | --- | --- |
 | **Prospecção** | Fila do dia com o motivo da conversa, o link da fonte e a mensagem pronta. Quem não responde em 3 dias volta uma vez para retomar. |
 | **Pesquisa com a sua IA** | Geral ou por ICP (recortes do seu cliente ideal). Pela chave de API, o próprio sistema lê as notícias recentes e a IA escolhe quem combina, todo dia. Pelo MCP, a sua IA (Claude, Codex, Gemini CLI, Copilot, OpenCode) pesquisa com o seu plano e grava aqui. Toda empresa precisa de um fato com link: sem prova, não entra. |
+| **Rotinas** | Pesquisas agendadas (geral ou por ICP, nos dias e horários que você escolhe) e o alerta de abordagem: a fila do dia chega aos poucos no Discord ou no Telegram, com a mensagem pronta e os botões. Quem não respondeu volta uma vez, no horário da retomada. |
 | **Meu negócio** | O cliente ideal em cinco perguntas, os ICPs e a mensagem de abertura. Importa de arquivo (JSON ou Markdown). |
 | **Funil de leads** | Fases que você define, arrastar e soltar, menu do botão direito, chance de fechar e valor ponderado. |
 | **Propostas e contratos** | Proposta por link com aceite, contrato gerado da proposta e assinado por link, com código de verificação do que foi assinado. |
@@ -38,9 +39,9 @@ Abra `http://localhost:3000`. Sem nenhuma variável de ambiente, o app abre em *
 Opcional:
 
 - **E-mails** (propostas, contratos, lembretes): `RESEND_API_KEY` e `EMAIL_FROM` com domínio verificado no Resend.
-- **Tarefas diárias** (lembretes de vencimento e pesquisa automática): `CRON_SECRET` com um valor aleatório (`openssl rand -hex 32`). O `vercel.json` já agenda as duas.
+- **Agendador** (lembretes, pesquisas agendadas e alertas): `CRON_SECRET` com um valor aleatório (`openssl rand -hex 32`). Na Vercel grátis, o `vercel.json` chama uma vez por dia e as pesquisas do dia rodam. Para os alertas ao longo do dia, chame `GET /api/cron/rotinas` a cada 10 minutos com `Authorization: Bearer <CRON_SECRET>` (Coolify, cron do servidor ou um agendador externo).
 - **Chave da IA cifrada:** `APP_SECRET` com um valor aleatório. Sem ela, a cifra usa a service key do Supabase.
-- **Fora da Vercel:** roda em qualquer servidor Node.js (Coolify, Railway, VPS). Agende `GET /api/cron/lembretes` e `GET /api/cron/pesquisa` com `Authorization: Bearer <CRON_SECRET>`.
+- **Fora da Vercel:** roda em qualquer servidor Node.js (Coolify, Railway, VPS). Agende `GET /api/cron/lembretes` uma vez por dia e `GET /api/cron/rotinas` a cada 10 minutos, com `Authorization: Bearer <CRON_SECRET>`.
 
 Todas as variáveis estão em [`.env.example`](.env.example). Para conferir uma instalação real: `npm run check:prod` (envs, banco, migrations, RLS, login e e-mail).
 
@@ -50,6 +51,14 @@ Em **Conexões**:
 
 - **Chave de API** (Anthropic, OpenAI, OpenRouter ou Gemini): o sistema pesquisa sozinho. A chave fica cifrada no seu banco e o provedor cobra por uso.
 - **MCP** (Claude, Codex, Gemini CLI, Copilot, OpenCode): gere o endereço e conecte a sua IA. Ela lê o cliente ideal e os ICPs e grava as empresas com prova. O endereço pode ser revogado a qualquer momento.
+
+**Quem paga a pesquisa:** pela chave de API, o provedor cobra por uso. Pelo MCP, a pesquisa usa o limite do plano que você já tem (Claude, ChatGPT), sem custo extra. Para agendar a pesquisa no seu plano, a rotina roda no seu computador:
+
+```bash
+npx sem-planilhas rotina instalar --agente claude --icp geral --hora 6 --mcp "SEU_ENDERECO_MCP"
+```
+
+O comando agenda no launchd (macOS) ou no cron (Linux) e chama o Claude Code ou o Codex no horário. O computador precisa estar ligado.
 
 ### Pacote `npx` (skill + MCP local)
 

@@ -1,4 +1,5 @@
 import { lerIcps, type Icp } from "./icp.ts";
+export type { Icp };
 
 /**
  * Prospecção: cliente ideal, fila do dia e o caminho até virar lead.
@@ -40,6 +41,21 @@ export interface ProspeccaoConfig {
   /** Pesquisa geral automática uma vez por dia (pela chave de API). */
   automatica?: boolean;
   ultima?: UltimaPesquisa | null;
+  /** Pesquisas agendadas (lib/rotinas). */
+  rotinas?: unknown;
+  /** Rotina → último dia (AAAA-MM-DD) em que rodou. */
+  rodadas?: Record<string, string>;
+  /** Alerta de abordagem (lib/rotinas) e o que já foi enviado. */
+  alerta?: unknown;
+  alerta_estado?: { ultimo?: string | null; retomada?: string | null; enviados?: Record<string, string>; erro?: string | null };
+  /** Canais de alerta. Segredos cifrados (lib/cofre). */
+  canais?: {
+    discord?: { webhook: string; final: string } | null;
+    telegram?: { token: string; bot: string; segredo: string; chat_id?: number | null; vinculo: string } | null;
+  };
+  /** Última vez que o agendador chamou /api/cron/rotinas. */
+  agendador_em?: string | null;
+  fuso?: string;
   /** Recortes do cliente ideal para pesquisas específicas (lib/icp). */
   icps?: Icp[];
   ia: string | null;

@@ -5,8 +5,8 @@
       "schedule": "0 12 * * *"
     },
     {
-      "path": "/api/cron/pesquisa",
-      "schedule": "0 9 * * *"
+      "path": "/api/cron/rotinas?diaria=1",
+      "schedule": "0 10 * * *"
     }
   ]
 }

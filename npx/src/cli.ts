@@ -11,6 +11,7 @@ import { api as telegram, configurado as telegramOk } from "./channels/telegram.
 import { provedorAtual } from "./llm.ts";
 import { servirMcp } from "./mcp.ts";
 import { instalar, lerArgs, PACOTE } from "./instalar.ts";
+import { rotina } from "./rotina.ts";
 import { join } from "node:path";
 
 carregarEnv();
@@ -21,6 +22,7 @@ async function main() {
   if (!cmd || cmd === "ajuda" || cmd === "help") return ajuda();
   if (cmd === "init") return init();
   if (cmd === "mcp") return servirMcp();
+  if (cmd === "rotina") return rotina(args);
   if (cmd === "instalar" || cmd === "install") return void (await instalar(lerArgs(args)));
   const cfg = lerConfig();
   const db = abrir();
@@ -79,6 +81,7 @@ function ajuda() {
   instalar                liga a skill e o MCP no Claude Code e/ou Codex desta pasta
                           --alvo=claude|codex|todos   --hyperresearch | --sem-hyperresearch
   mcp                     servidor MCP (stdio), usado pela IA
+  rotina …                pesquisas agendadas com Claude Code ou Codex no seu computador (rotina ajuda)
   init                    cria sem-planilhas.config.json e .env a partir dos exemplos
   serve                   roda tudo: pesquisa diária, alertas, reativação, clipping e botões do Telegram
   pesquisar [--icp=id]    roda a pesquisa agora: geral ou de um ICP

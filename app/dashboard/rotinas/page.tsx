@@ -1,0 +1,35 @@
+import { PageHeader } from "@/components/dashboard/ui";
+import { Rotinas } from "@/components/rotinas";
+import { isDemo, repo } from "@/lib/data";
+import { lerIcps } from "@/lib/icp";
+import { lerAlerta, lerRotinas } from "@/lib/rotinas";
+import { siteUrl } from "@/lib/site-url";
+
+export const metadata = { title: "Rotinas" };
+/** "Rodar agora" pode fazer uma pesquisa inteira. */
+export const maxDuration = 300;
+
+export default async function Pagina() {
+  const { prospeccao: c } = await repo().getSettings();
+  const tg = c?.canais?.telegram;
+  return (
+    <div className="mx-auto max-w-4xl space-y-8">
+      <PageHeader title="Rotinas" description="Pesquisas que rodam sozinhas e a fila do dia chegando no seu Discord ou Telegram." />
+      <Rotinas
+        rotinas={lerRotinas(c?.rotinas)}
+        alerta={lerAlerta(c?.alerta)}
+        icps={lerIcps(c?.icps).map((i) => ({ id: i.id, nome: i.nome }))}
+        temApi={Boolean(c?.api)}
+        temMcp={Boolean(c?.mcp) || isDemo()}
+        discord={c?.canais?.discord ? { final: c.canais.discord.final } : null}
+        telegram={tg ? { bot: tg.bot, ligado: Boolean(tg.chat_id), link: `https://t.me/${tg.bot}?start=${tg.vinculo}` } : null}
+        agendadorEm={c?.agendador_em ?? null}
+        ultimoAlerta={c?.alerta_estado?.ultimo ?? null}
+        erroAlerta={c?.alerta_estado?.erro ?? null}
+        base={await siteUrl()}
+        cronSecret={Boolean(process.env.CRON_SECRET)}
+        demo={isDemo()}
+      />
+    </div>
+  );
+}

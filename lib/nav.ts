@@ -1,4 +1,5 @@
 import {
+  CalendarClock,
   FileSignature,
   Inbox,
   Plug,
@@ -27,6 +28,7 @@ const CORE_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/dashboard/prospeccao", label: "Prospecção", icon: Radar },
       { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
       { href: "/dashboard/negocio", label: "Meu negócio", icon: Target },
+      { href: "/dashboard/rotinas", label: "Rotinas", icon: CalendarClock },
       { href: "/dashboard/conexoes", label: "Conexões", icon: Plug },
     ],
   },

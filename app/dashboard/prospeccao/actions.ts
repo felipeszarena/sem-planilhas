@@ -5,8 +5,9 @@ import { assertSession } from "@/lib/auth";
 import { isDemo, repo } from "@/lib/data";
 import { lerFunil } from "@/lib/funil";
 import { resetDemo } from "@/lib/data/demo";
-import { ACOES, lerEdicao, mudarStatus, STATUS_PROSPECT, aplicarAcao, CANAIS, CONFIG_VAZIA, exemplos, faltaNoPerfil, IAS, lerPerfil, type Acao, type NotaProspect, type Prospect, type ProspeccaoConfig, type StatusProspect } from "@/lib/prospeccao";
+import { lerEdicao, mudarStatus, STATUS_PROSPECT, CANAIS, CONFIG_VAZIA, exemplos, faltaNoPerfil, IAS, lerPerfil, type Acao, type NotaProspect, type Prospect, type ProspeccaoConfig, type StatusProspect } from "@/lib/prospeccao";
 import { requestTime } from "@/lib/time";
+import { aplicarNoBanco } from "@/lib/acoes";
 import { faltaNoIcp, lerIcps, nomeDoIcp, GERAL } from "@/lib/icp";
 import { exemplosDoIcp } from "@/lib/prospeccao";
 import { rodarPesquisa } from "@/lib/pesquisa-rodar";
@@ -24,7 +25,6 @@ async function gravarConfig(patch: Partial<ProspeccaoConfig>) {
   await r.updateSettings({ prospeccao: { ...CONFIG_VAZIA, ...prospeccao, ...patch } });
 }
 
-const TEXTO_ACAO: Record<Acao, string> = { abordei: "Abordou", qualificar: "Marcou como prioridade", adiar: "Adiou por um dia", descartar: "Descartou", respondeu: "Recebeu resposta", reenviei: "Retomou a conversa", encerrar: "Encerrou" };
 const anotar = (p: Prospect, texto: string, tipo: NotaProspect["tipo"]): NotaProspect[] => [...(p.notas ?? []), { em: new Date(requestTime()).toISOString(), texto, tipo }].slice(-200);
 
 export async function editarProspect(id: string, raw: unknown): Promise<Resultado> {
@@ -71,13 +71,10 @@ export async function criarProspect(raw: unknown): Promise<Resultado> {
 
 export async function agir(id: string, acao: Acao, motivo: string | null = null): Promise<Resultado> {
   await assertSession();
-  if (!ACOES.includes(acao)) return erro("Ação inválida.");
-  const p = await repo().getProspect(id);
-  const patch = p && aplicarAcao(p, acao, requestTime(), motivo);
-  if (patch) patch.notas = anotar(p, TEXTO_ACAO[acao] + (acao === "descartar" ? `: ${patch.motivo}` : ""), "acao");
-  if (!p || !patch || !(await repo().updateProspect(id, patch, p.status))) {
+  const r = await aplicarNoBanco(id, acao, { motivo, agora: requestTime() });
+  if (!r.ok) {
     ok();
-    return erro("Essa empresa já mudou de situação. Atualizei a lista.");
+    return erro(r.error === "Ação inválida." ? r.error : "Essa empresa já mudou de situação. Atualizei a lista.");
   }
   return ok();
 }

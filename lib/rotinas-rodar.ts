@@ -1,0 +1,70 @@
+import "server-only";
+import { enviarAlertas } from "@/lib/canais";
+import { repo } from "@/lib/data";
+import { lerIcps } from "@/lib/icp";
+import { rodarPesquisa } from "@/lib/pesquisa-rodar";
+import { ABERTURA_PADRAO, CONFIG_VAZIA, type Prospect } from "@/lib/prospeccao";
+import { FUSO_PADRAO, lerAlerta, lerRotinas, planoDoAlerta, registrarEnvio, relogio, rotinasDevidas } from "@/lib/rotinas";
+
+export type Tique = { pesquisas: { rotina: string; ok: boolean; novas?: number; erro?: string }[]; alertas: number; retomadas: number; erroAlerta?: string };
+
+const config = async () => {
+  const s = await repo().getSettings();
+  return { ...CONFIG_VAZIA, ...s.prospeccao };
+};
+const gravar = async (patch: Record<string, unknown>) => {
+  const atual = await config();
+  await repo().updateSettings({ prospeccao: { ...atual, ...patch } });
+};
+
+/**
+ * Um tique do agendador (a cada 10 minutos, ou uma vez por dia na Vercel
+ * grátis): roda as pesquisas devidas pela chave de API e manda o alerta de
+ * abordagem, se for hora.
+ */
+export async function tique(base: string, agora = Date.now(), opts: { maxPesquisas?: number } = {}): Promise<Tique> {
+  const out: Tique = { pesquisas: [], alertas: 0, retomadas: 0 };
+  let cfg = await config();
+  const fuso = cfg.fuso || FUSO_PADRAO;
+  await gravar({ agendador_em: new Date(agora).toISOString() });
+
+  // 1. Pesquisas agendadas pela chave de API (no máximo uma ou duas por tique, pelo tempo da função).
+  if (cfg.api) {
+    let rotinas = lerRotinas(cfg.rotinas);
+    // Quem ligou a "pesquisa diária" antes das rotinas: vira uma rotina geral às 6h.
+    if (!rotinas.length && cfg.automatica) rotinas = lerRotinas([{ id: "diaria", dias: [0, 1, 2, 3, 4, 5, 6], hora: 6 }]);
+    const devidas = rotinasDevidas(rotinas, cfg.rodadas ?? {}, agora, fuso).slice(0, opts.maxPesquisas ?? 1);
+    for (const r of devidas) {
+      // Marca antes de rodar: se a função cair no meio, não repete em loop.
+      await gravar({ rodadas: { ...((await config()).rodadas ?? {}), [r.id]: relogio(agora, fuso).data } });
+      const res = await rodarPesquisa(r.icp, "agendada", r.quantas);
+      out.pesquisas.push(res.ok ? { rotina: r.id, ok: true, novas: res.novas } : { rotina: r.id, ok: false, erro: res.error });
+    }
+  }
+
+  // 2. Alerta de abordagem.
+  cfg = await config();
+  const alerta = lerAlerta(cfg.alerta);
+  if (alerta.ativo && alerta.canal && cfg.canais) {
+    const prospects = await repo().listProspects();
+    const plano = planoDoAlerta(alerta, cfg.alerta_estado ?? {}, prospects, agora, fuso);
+    const itens = [...plano.abordar.map((p) => ({ p, retomada: false })), ...plano.retomar.map((p) => ({ p, retomada: true }))];
+    if (itens.length) {
+      const icps = lerIcps(cfg.icps);
+      const abertura = (p: Prospect) => icps.find((i) => i.id === p.icp)?.abertura.trim() || cfg.perfil?.abertura || ABERTURA_PADRAO;
+      try {
+        await enviarAlertas(alerta.canal, cfg.canais, itens, abertura, base);
+        out.alertas = plano.abordar.length;
+        out.retomadas = plano.retomar.length;
+      } catch (e) {
+        out.erroAlerta = (e as Error).message.slice(0, 200);
+      }
+      // Mesmo com erro, registra: não reenviar o mesmo lote a cada tique.
+      let estado = cfg.alerta_estado ?? {};
+      if (plano.abordar.length) estado = registrarEnvio(estado, plano.abordar.map((p) => p.id), agora, false, fuso);
+      if (plano.retomar.length) estado = registrarEnvio(estado, plano.retomar.map((p) => p.id), agora, true, fuso);
+      await gravar({ alerta_estado: { ...estado, erro: out.erroAlerta ?? null } });
+    }
+  }
+  return out;
+}

@@ -8,7 +8,7 @@ import { CONFIG_VAZIA, faltaNoPerfil, type ProspeccaoConfig, type UltimaPesquisa
 export type Rodada = { ok: true; novas: number; lidas: number; icp: string | null } | { ok: false; error: string };
 
 /** Pesquisa com a chave de API da pessoa: geral ou de um ICP. Grava as empresas e o resultado. */
-export async function rodarPesquisa(icpId: string, origem: UltimaPesquisa["origem"]): Promise<Rodada> {
+export async function rodarPesquisa(icpId: string, origem: UltimaPesquisa["origem"], max = 20): Promise<Rodada> {
   const r = repo();
   const settings = await r.getSettings();
   const cfg: ProspeccaoConfig = { ...CONFIG_VAZIA, ...settings.prospeccao };
@@ -22,7 +22,7 @@ export async function rodarPesquisa(icpId: string, origem: UltimaPesquisa["orige
   const gravar = (ultima: UltimaPesquisa) => r.updateSettings({ prospeccao: { ...cfg, ultima, pesquisa_em: ultima.em } });
   try {
     const existentes = new Set((await r.listProspects()).map((p) => p.empresa.toLowerCase()));
-    const res = await pesquisar({ geral: cfg.perfil, icp, gerar: gerador(cfg.api), buscar: buscarFeed, existentes, agora });
+    const res = await pesquisar({ geral: cfg.perfil, icp, gerar: gerador(cfg.api), buscar: buscarFeed, existentes, agora, max });
     if (res.novas.length) await r.createProspects(res.novas);
     await gravar({ em: new Date(agora).toISOString(), icp: icp?.id ?? null, novas: res.novas.length, lidas: res.lidas, erro: null, origem });
     return { ok: true, novas: res.novas.length, lidas: res.lidas, icp: icp?.nome ?? null };
