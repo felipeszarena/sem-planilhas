@@ -4,7 +4,7 @@
   "description": "Prospecção ativa com método: skill + MCP para Claude Code e Codex, pesquisa profunda opcional com hyperresearch, fila de abordagem com mensagem pronta e alertas no Discord, Telegram ou WhatsApp.",
   "type": "module",
   "bin": {
-    "sem-planilhas": "./dist/cli.js"
+    "sem-planilhas": "dist/cli.js"
   },
   "scripts": {
     "start": "node src/cli.ts serve",
