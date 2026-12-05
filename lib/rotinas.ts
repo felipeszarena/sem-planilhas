@@ -96,6 +96,63 @@ export function rotinasDevidas(rotinas: RotinaPesquisa[], rodadas: Record<string
   return rotinas.filter((r) => r.ativa && r.executor === "api" && r.dias.includes(dia) && hora >= r.hora && rodadas[r.id] !== data);
 }
 
+/** Quanto esperar o sinal de uma rotina da máquina antes de chamá-la de atrasada. */
+export const ESPERA_MAQUINA_H = 2;
+
+export type SituacaoRotina =
+  | { tipo: "inativa" }
+  | { tipo: "hoje-nao" }
+  | { tipo: "agendada"; hora: number }
+  | { tipo: "aguardando"; ate: number }
+  | { tipo: "rodou"; em: string | null }
+  | { tipo: "atrasada"; desde: number };
+
+/**
+ * Como está a rotina hoje. Para as da máquina, o sinal é o concluir_rotina da
+ * IA; sem ele até a hora marcada + 2 h, está atrasada. As da API rodam aqui
+ * mesmo: "rodou" assim que o agendador marca o dia.
+ */
+export function situacaoDaRotina(r: RotinaPesquisa, rodadas: Record<string, string>, rodouEm: Record<string, string>, agora: number, fuso = FUSO_PADRAO): SituacaoRotina {
+  if (!r.ativa) return { tipo: "inativa" };
+  const { dia, hora, data } = relogio(agora, fuso);
+  if (rodadas[r.id] === data) return { tipo: "rodou", em: rodouEm[r.id] ?? null };
+  if (!r.dias.includes(dia)) return { tipo: "hoje-nao" };
+  if (hora < r.hora) return { tipo: "agendada", hora: r.hora };
+  if (r.executor === "maquina" && hora >= r.hora + ESPERA_MAQUINA_H) return { tipo: "atrasada", desde: r.hora };
+  return { tipo: "aguardando", ate: r.executor === "maquina" ? Math.min(23, r.hora + ESPERA_MAQUINA_H) : r.hora };
+}
+
+/** Rotinas da máquina atrasadas hoje que ainda não geraram aviso. */
+export function atrasadasParaAvisar(rotinas: RotinaPesquisa[], rodadas: Record<string, string>, agora: number, fuso = FUSO_PADRAO): RotinaPesquisa[] {
+  const { data } = relogio(agora, fuso);
+  return rotinas.filter((r) => r.executor === "maquina" && situacaoDaRotina(r, rodadas, {}, agora, fuso).tipo === "atrasada" && rodadas[`aviso:${r.id}`] !== data);
+}
+
+/** Fusos oferecidos na tela (o salvo aparece mesmo se não estiver aqui). */
+export const FUSOS = [
+  ["America/Sao_Paulo", "Brasília (São Paulo, Rio, BH, Sul)"],
+  ["America/Manaus", "Manaus (AM, RR, RO, MT, MS)"],
+  ["America/Belem", "Belém e Nordeste sem horário de verão"],
+  ["America/Noronha", "Fernando de Noronha"],
+  ["America/Rio_Branco", "Acre"],
+  ["Europe/Lisbon", "Lisboa"],
+  ["America/Argentina/Buenos_Aires", "Buenos Aires"],
+  ["America/Santiago", "Santiago"],
+  ["America/Bogota", "Bogotá"],
+  ["America/Mexico_City", "Cidade do México"],
+  ["America/New_York", "Nova York"],
+] as const;
+
+export const fusoValido = (f: unknown): f is string => {
+  if (typeof f !== "string" || !f) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: f });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export interface EstadoAlerta {
   /** Último envio de abordagem (ISO). */
   ultimo?: string | null;
@@ -154,11 +211,11 @@ export function cartao(p: Prospect, abertura: string, retomada: boolean): Cartao
 }
 
 /** O pedido que a rotina da máquina faz à IA da pessoa (Claude Code ou Codex). */
-export function pedidoDaRotina(icp: string, quantas: number): string {
+export function pedidoDaRotina(icp: string, quantas: number, rotina?: string): string {
   const qual = icp === GERAL ? "geral" : `do ICP ${icp}`;
   return `Use o MCP sem-planilhas. Faça a pesquisa ${qual} de hoje:
 1. Chame brief_da_pesquisa${icp === GERAL ? "" : ` com icp "${icp}"`} e listar_empresas para não repetir ninguém.
 2. Pesquise na web empresas que combinam com o brief e têm um fato recente (últimos 90 dias), com o link exato da fonte.
 3. Para cada uma, chame adicionar_empresa${icp === GERAL ? "" : ` com icp "${icp}"`}. Nunca invente empresa, pessoa, cargo nem link: sem fonte, não grave.
-4. Pare em ${quantas} empresas novas ou quando não houver mais nada com prova. No fim, chame concluir_rotina com quantas gravou.`;
+4. Pare em ${quantas} empresas novas ou quando não houver mais nada com prova. No fim, chame concluir_rotina com quantas gravou${rotina ? ` e rotina "${rotina}"` : ""}.`;
 }

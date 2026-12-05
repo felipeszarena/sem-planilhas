@@ -65,6 +65,17 @@ export async function enviarAlertas(canal: "discord" | "telegram", canais: Canai
   return n;
 }
 
+/** Mensagem de texto no canal (avisos do sistema). */
+export async function avisar(canal: "discord" | "telegram", canais: Canais, texto: string): Promise<void> {
+  if (canal === "discord") {
+    if (!canais.discord) throw new Error("Discord não configurado.");
+    await discord(decifrar(canais.discord.webhook), { username: "Sem Planilhas", content: texto.slice(0, 1900) });
+  } else {
+    if (!canais.telegram?.chat_id) throw new Error("Telegram sem conversa ligada.");
+    await telegram(decifrar(canais.telegram.token), "sendMessage", { chat_id: canais.telegram.chat_id, text: texto });
+  }
+}
+
 /** Mensagem de teste, para conferir o canal. */
 export async function testarCanal(canal: "discord" | "telegram", canais: Canais): Promise<void> {
   const texto = "Sem Planilhas: o canal de alertas está ligado. As próximas empresas para abordar chegam aqui.";

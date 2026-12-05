@@ -2,16 +2,18 @@
 import { useState, useTransition } from "react";
 import { Copy, Play, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { desligarCanal, ligarDiscord, ligarTelegram, rodarAgora, salvarAlerta, salvarRotinas, testarAlerta } from "@/app/dashboard/rotinas/actions";
+import { desligarCanal, ligarDiscord, ligarTelegram, rodarAgora, salvarAlerta, salvarFuso, salvarRotinas, testarAlerta } from "@/app/dashboard/rotinas/actions";
 import { Selecionar } from "@/components/os/selecionar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GERAL } from "@/lib/icp";
-import { pedidoDaRotina, type AlertaConfig, type RotinaPesquisa } from "@/lib/rotinas";
+import { FUSOS, pedidoDaRotina, type AlertaConfig, type RotinaPesquisa, type SituacaoRotina } from "@/lib/rotinas";
 import { cn } from "@/lib/utils";
 
 type Props = {
   rotinas: RotinaPesquisa[];
+  situacoes: Record<string, SituacaoRotina>;
+  fuso: string;
   alerta: AlertaConfig;
   icps: { id: string; nome: string }[];
   temApi: boolean;
@@ -47,6 +49,20 @@ function Secao({ titulo, desc, children }: { titulo: string; desc: string; child
   return <section className="space-y-4"><div><h2 className="text-base font-medium">{titulo}</h2><p className="mt-1 text-sm text-muted-foreground">{desc}</p></div>{children}</section>;
 }
 
+/** Como a rotina está hoje (calculado no servidor, no fuso da pessoa). */
+function Situacao({ s, executor, fuso }: { s: SituacaoRotina | undefined; executor: RotinaPesquisa["executor"]; fuso: string }) {
+  if (!s) return <p className="text-xs text-muted-foreground">Salve para acompanhar.</p>;
+  const hora = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: fuso }) : null);
+  const [cor, texto] =
+    s.tipo === "rodou" ? ["text-success-text", `Rodou hoje${s.em ? ` às ${hora(s.em)}` : ""}.`] :
+    s.tipo === "atrasada" ? ["text-destructive", `Atrasada: a pesquisa das ${s.desde}h não deu sinal. Confira se o computador estava ligado e se a IA está logada.`] :
+    s.tipo === "aguardando" ? ["text-muted-foreground", executor === "maquina" ? `Aguardando o sinal da sua IA até as ${s.ate}h.` : "Roda no próximo tique do agendador."] :
+    s.tipo === "agendada" ? ["text-muted-foreground", `Hoje às ${s.hora}h.`] :
+    s.tipo === "hoje-nao" ? ["text-muted-foreground", "Hoje não é dia desta pesquisa."] :
+    ["text-muted-foreground", "Pausada."];
+  return <p role="status" className={cn("text-xs", cor)}>{texto}</p>;
+}
+
 function Comando({ texto }: { texto: string }) {
   return <div className="flex items-start gap-2 rounded-lg bg-secondary/60 p-2.5"><code className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[12px]">{texto}</code><Button type="button" size="icon-compact" variant="ghost" aria-label="Copiar" onClick={() => copiar(texto)}><Copy /></Button></div>;
 }
@@ -56,6 +72,7 @@ export function Rotinas(p: Props) {
   const [alerta, setAlerta] = useState(p.alerta);
   const [webhook, setWebhook] = useState("");
   const [tokenBot, setTokenBot] = useState("");
+  const [fuso, setFuso] = useState(p.fuso);
   const [linkTg, setLinkTg] = useState<string | null>(p.telegram && !p.telegram.ligado ? p.telegram.link : null);
   const [ocupado, start] = useTransition();
   const fazer = (f: () => Promise<{ ok: boolean; error?: string; info?: string }>, msg = "Salvo") => start(async () => { const r = await f(); if (r.ok) toast.success(r.info ?? msg); else toast.error(r.error); });
@@ -64,6 +81,12 @@ export function Rotinas(p: Props) {
 
   return (
     <div className="space-y-12">
+      <label className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="text-muted-foreground">Horários no fuso</span>
+        <Selecionar aria-label="Fuso dos horários" value={fuso} disabled={ocupado} onChange={(e) => { const f = e.target.value; setFuso(f); fazer(() => salvarFuso(f), "Fuso salvo"); }} className="w-80">
+          {(FUSOS.some(([id]) => id === fuso) ? FUSOS : [[fuso, fuso] as const, ...FUSOS]).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+        </Selecionar>
+      </label>
       <Secao titulo="Pesquisas agendadas" desc="Quando pesquisar, em qual ICP e quantas empresas. Pela chave de API, o sistema pesquisa sozinho e o provedor cobra por uso. Pelo Claude ou Codex, a pesquisa roda no seu computador, dentro do limite do seu plano.">
         {!rotinas.length && <p className="rounded-xl border border-dashed border-border/70 p-4 text-sm text-muted-foreground">Nenhuma pesquisa agendada. Crie uma para encher a fila sem pedir.</p>}
         <ul className="space-y-3">
@@ -78,13 +101,14 @@ export function Rotinas(p: Props) {
                 <label className="flex h-9 items-center gap-2 text-sm"><input type="checkbox" checked={r.ativa} onChange={(e) => mudarRotina(i, { ativa: e.target.checked })} />Ativa</label>
                 <Button type="button" variant="ghost" size="icon-compact" aria-label="Excluir pesquisa" onClick={() => setRotinas(rotinas.filter((_, n) => n !== i))}><Trash2 /></Button>
               </div>
+              <Situacao s={p.situacoes[r.id]} executor={r.executor} fuso={fuso} />
               {r.executor === "api" && !p.temApi && <p className="text-xs text-destructive">Ligue a chave de API em Conexões para esta pesquisa rodar.</p>}
               {r.executor === "maquina" && (
                 <div className="space-y-2 text-sm">
                   <p className="text-muted-foreground">No computador onde você usa o Claude Code ou o Codex, rode uma vez. A pesquisa {nomeIcp(r.icp)} passa a rodar às {r.hora}h nos dias marcados, com a sua IA{p.temMcp ? "" : " (gere antes o endereço MCP em Conexões)"}:</p>
-                  <Comando texto={`npx sem-planilhas rotina instalar --agente claude --icp ${r.icp} --hora ${r.hora} --dias ${r.dias.join(",")} --quantas ${r.quantas} --mcp "COLE_O_ENDERECO_MCP"`} />
-                  <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">O que a sua IA recebe</summary><p className="mt-2 whitespace-pre-wrap">{pedidoDaRotina(r.icp, r.quantas)}</p></details>
-                  <p className="text-xs text-muted-foreground">Use <code>--agente codex</code> para o Codex. O computador precisa estar ligado no horário. Para rodar com ele desligado, crie uma tarefa agendada no Claude com o texto acima.</p>
+                  <Comando texto={`npx sem-planilhas rotina instalar --agente claude --rotina ${r.id} --icp ${r.icp} --hora ${r.hora} --dias ${r.dias.join(",")} --quantas ${r.quantas} --fuso ${fuso} --mcp "COLE_O_ENDERECO_MCP"`} />
+                  <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">O que a sua IA recebe</summary><p className="mt-2 whitespace-pre-wrap">{pedidoDaRotina(r.icp, r.quantas, r.id)}</p></details>
+                  <p className="text-xs text-muted-foreground">Use <code>--agente codex</code> para o Codex. O computador precisa estar ligado no horário. Se a sua IA não der sinal até 2 horas depois, a pesquisa aparece aqui como atrasada e, com o alerta ligado, você recebe um aviso no canal. Para rodar com o computador desligado, crie uma tarefa agendada no Claude com o texto acima. Salve a pesquisa antes de rodar o comando.</p>
                 </div>
               )}
             </li>

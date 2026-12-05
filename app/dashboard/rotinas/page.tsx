@@ -2,8 +2,9 @@ import { PageHeader } from "@/components/dashboard/ui";
 import { Rotinas } from "@/components/rotinas";
 import { isDemo, repo } from "@/lib/data";
 import { lerIcps } from "@/lib/icp";
-import { lerAlerta, lerRotinas } from "@/lib/rotinas";
+import { FUSO_PADRAO, lerAlerta, lerRotinas, situacaoDaRotina } from "@/lib/rotinas";
 import { siteUrl } from "@/lib/site-url";
+import { requestTime } from "@/lib/time";
 
 export const metadata = { title: "Rotinas" };
 /** "Rodar agora" pode fazer uma pesquisa inteira. */
@@ -12,11 +13,17 @@ export const maxDuration = 300;
 export default async function Pagina() {
   const { prospeccao: c } = await repo().getSettings();
   const tg = c?.canais?.telegram;
+  const fuso = c?.fuso || FUSO_PADRAO;
+  const rotinas = lerRotinas(c?.rotinas);
+  const agora = requestTime();
+  const situacoes = Object.fromEntries(rotinas.map((r) => [r.id, situacaoDaRotina(r, c?.rodadas ?? {}, c?.rodou_em ?? {}, agora, fuso)]));
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <PageHeader title="Rotinas" description="Pesquisas que rodam sozinhas e a fila do dia chegando no seu Discord ou Telegram." />
       <Rotinas
-        rotinas={lerRotinas(c?.rotinas)}
+        rotinas={rotinas}
+        situacoes={situacoes}
+        fuso={fuso}
         alerta={lerAlerta(c?.alerta)}
         icps={lerIcps(c?.icps).map((i) => ({ id: i.id, nome: i.nome }))}
         temApi={Boolean(c?.api)}

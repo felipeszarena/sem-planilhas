@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2.1 — Rotinas: atrasadas e fuso
+
+- **Rotina da máquina atrasada:** cada pesquisa mostra como está hoje (agendada, aguardando, rodou às, atrasada). Sem sinal da sua IA até 2 horas depois do horário, aparece como atrasada e, com o alerta ligado, chega um aviso no canal (uma vez por dia).
+- **Fuso na tela:** os horários das pesquisas e dos alertas seguem o fuso escolhido em Rotinas.
+- `npx sem-planilhas rotina instalar` aceita `--rotina` (o id da pesquisa no app, para o sinal de volta) e `--fuso` (avisa se o relógio do computador estiver em outro fuso).
+
 ## v1.2.0 — Rotinas
 
 - **Pesquisas agendadas:** geral ou por ICP, nos dias e horários escolhidos. Pela chave de API, o próprio sistema pesquisa; pelo Claude Code ou Codex, o pacote `npx sem-planilhas rotina` agenda no seu computador e usa o limite do seu plano.

@@ -34,3 +34,13 @@ test("chamada: Claude só com o MCP e a web liberados; Codex com o MCP por URL",
   assert.ok(cx.args.includes(`mcp_servers.sem-planilhas.url="${MCP}"`));
   assert.match(pedidoDaRotina("geral", 5), /Pare em 5 empresas novas/);
 });
+
+test("--rotina e --fuso: id do app no pedido e fuso validado", () => {
+  const d = lerArgsRotina(["--mcp", MCP, "--rotina", "r1abc", "--fuso", "America/Sao_Paulo"]);
+  assert.equal(d.rotina, "r1abc");
+  assert.equal(d.fuso, "America/Sao_Paulo");
+  assert.throws(() => lerArgsRotina(["--mcp", MCP, "--fuso", "Marte/Base"]), /--fuso inválido/);
+  const c = chamada({ id: "r1abc", ...d }, "/tmp/x.json");
+  assert.match(c.args[1], /concluir_rotina com quantas gravou e rotina "r1abc"/);
+  assert.doesNotMatch(pedidoDaRotina("geral", 3), /rotina "/);
+});

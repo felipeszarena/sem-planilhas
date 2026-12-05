@@ -45,6 +45,8 @@ export interface ProspeccaoConfig {
   rotinas?: unknown;
   /** Rotina → último dia (AAAA-MM-DD) em que rodou. */
   rodadas?: Record<string, string>;
+  /** Rotina → quando rodou pela última vez (ISO). */
+  rodou_em?: Record<string, string>;
   /** Alerta de abordagem (lib/rotinas) e o que já foi enviado. */
   alerta?: unknown;
   alerta_estado?: { ultimo?: string | null; retomada?: string | null; enviados?: Record<string, string>; erro?: string | null };

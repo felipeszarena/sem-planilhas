@@ -63,3 +63,30 @@ test("cartao: mensagem pela abertura, ou a de retomada", () => {
   assert.ok(c.linhas.includes("Por que agora: a empresa abriu filial"));
   assert.match(cartao(p({}), "", true).mensagem, /^Oi, Ana! Voltando aqui/);
 });
+
+test("situacaoDaRotina: agendada, aguardando, rodou e atrasada (só a da máquina)", async () => {
+  const { situacaoDaRotina, atrasadasParaAvisar } = await import("../lib/rotinas.ts");
+  const [maq] = lerRotinas([{ id: "m", hora: 6, executor: "maquina" }]);
+  const [api] = lerRotinas([{ id: "a", hora: 6 }]);
+  const quinta7h = Date.parse("2026-12-03T10:00:00Z");
+  assert.deepEqual(situacaoDaRotina(maq, {}, {}, Date.parse("2026-12-03T08:00:00Z")), { tipo: "agendada", hora: 6 });
+  assert.deepEqual(situacaoDaRotina(maq, {}, {}, quinta7h), { tipo: "aguardando", ate: 8 });
+  assert.deepEqual(situacaoDaRotina(maq, {}, {}, quinta10h), { tipo: "atrasada", desde: 6 });
+  assert.deepEqual(situacaoDaRotina(api, {}, {}, quinta10h), { tipo: "aguardando", ate: 6 }, "a da API não fica atrasada: roda no próximo tique");
+  assert.deepEqual(situacaoDaRotina(maq, { m: "2026-12-03" }, { m: "2026-12-03T09:05:00Z" }, quinta10h), { tipo: "rodou", em: "2026-12-03T09:05:00Z" });
+  assert.deepEqual(situacaoDaRotina(maq, { m: "2026-12-02" }, {}, Date.parse("2026-12-06T13:00:00Z")), { tipo: "hoje-nao" }, "domingo");
+  assert.deepEqual(situacaoDaRotina({ ...maq, ativa: false }, {}, {}, quinta10h), { tipo: "inativa" });
+  assert.deepEqual(atrasadasParaAvisar([maq, api], {}, quinta10h).map((r) => r.id), ["m"]);
+  assert.deepEqual(atrasadasParaAvisar([maq], { "aviso:m": "2026-12-03" }, quinta10h), [], "avisa uma vez por dia");
+});
+
+test("situacaoDaRotina: respeita o fuso", async () => {
+  const { situacaoDaRotina, fusoValido } = await import("../lib/rotinas.ts");
+  const [maq] = lerRotinas([{ id: "m", hora: 6, executor: "maquina" }]);
+  // 10h UTC: 7h em Brasília (aguardando), 10h em Lisboa (atrasada).
+  const t = Date.parse("2026-12-03T10:00:00Z");
+  assert.equal(situacaoDaRotina(maq, {}, {}, t, "America/Sao_Paulo").tipo, "aguardando");
+  assert.equal(situacaoDaRotina(maq, {}, {}, t, "Europe/Lisbon").tipo, "atrasada");
+  assert.equal(fusoValido("Europe/Lisbon"), true);
+  assert.equal(fusoValido("Marte/Base"), false);
+});

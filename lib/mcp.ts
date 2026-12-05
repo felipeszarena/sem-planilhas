@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { repo, isDemo } from "@/lib/data";
 import { hashToken } from "@/lib/cofre";
 import { briefDaPesquisa, lerIcps, nomeDoIcp } from "@/lib/icp";
+import { FUSO_PADRAO, lerRotinas, relogio } from "@/lib/rotinas";
 import { CONFIG_VAZIA, filaDoDia, faltaNoPerfil, lerEdicao, STATUS_PROSPECT, type NovoProspect, type Prospect, type StatusProspect } from "@/lib/prospeccao";
 import { CORE_VERSION as VERSION } from "@/lib/version";
 
@@ -108,14 +109,19 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
   },
   concluir_rotina: {
     descricao: "Fecha uma pesquisa agendada: registra quantas empresas novas foram gravadas, para aparecer em Rotinas e Conexões.",
-    schema: obj({ novas: num("Quantas empresas novas você gravou"), icp: txt('id do ICP pesquisado, ou "geral"') }, ["novas"]),
+    schema: obj({ novas: num("Quantas empresas novas você gravou"), icp: txt('id do ICP pesquisado, ou "geral"'), rotina: txt("id da rotina, quando veio de uma pesquisa agendada") }, ["novas"]),
     async rodar(a) {
       const r = repo();
       const s = await r.getSettings();
       const em = new Date().toISOString();
       const icp = a.icp && a.icp !== "geral" ? String(a.icp).slice(0, 40) : null;
-      await r.updateSettings({ prospeccao: { ...CONFIG_VAZIA, ...s.prospeccao, pesquisa_em: em, ultima: { em, icp, novas: Math.max(0, Math.round(Number(a.novas) || 0)), lidas: 0, erro: null, origem: "agendada" } } });
-      return { ok: true };
+      const c = { ...CONFIG_VAZIA, ...s.prospeccao };
+      // Sinal da rotina da máquina: marca o dia (no fuso da pessoa) para ela não aparecer como atrasada.
+      const id = typeof a.rotina === "string" ? a.rotina.slice(0, 40) : "";
+      const daRotina = id && lerRotinas(c.rotinas).some((x) => x.id === id);
+      const marca = daRotina ? { rodadas: { ...c.rodadas, [id]: relogio(Date.now(), c.fuso || FUSO_PADRAO).data }, rodou_em: { ...c.rodou_em, [id]: em } } : {};
+      await r.updateSettings({ prospeccao: { ...c, ...marca, pesquisa_em: em, ultima: { em, icp, novas: Math.max(0, Math.round(Number(a.novas) || 0)), lidas: 0, erro: null, origem: "agendada" } } });
+      return { ok: true, rotina: daRotina ? id : null };
     },
   },
   fila_do_dia: {

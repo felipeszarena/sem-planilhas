@@ -7,7 +7,7 @@ import { telegram, testarCanal } from "@/lib/canais";
 import { cifrar, decifrar } from "@/lib/cofre";
 import { isDemo, repo } from "@/lib/data";
 import { CONFIG_VAZIA, type ProspeccaoConfig } from "@/lib/prospeccao";
-import { lerAlerta, lerRotinas } from "@/lib/rotinas";
+import { fusoValido, lerAlerta, lerRotinas } from "@/lib/rotinas";
 import { tique } from "@/lib/rotinas-rodar";
 import { siteUrl } from "@/lib/site-url";
 
@@ -108,11 +108,7 @@ export async function rodarAgora(): Promise<Res> {
 
 export async function salvarFuso(fuso: string): Promise<Res> {
   await assertSession();
-  try {
-    new Intl.DateTimeFormat("pt-BR", { timeZone: fuso });
-  } catch {
-    return { ok: false, error: "Fuso inválido." };
-  }
+  if (!fusoValido(fuso)) return { ok: false, error: "Fuso inválido." };
   await gravar({ fuso });
   return { ok: true };
 }

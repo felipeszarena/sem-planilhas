@@ -1,12 +1,12 @@
 import "server-only";
-import { enviarAlertas } from "@/lib/canais";
+import { avisar, enviarAlertas } from "@/lib/canais";
 import { repo } from "@/lib/data";
-import { lerIcps } from "@/lib/icp";
+import { GERAL, lerIcps } from "@/lib/icp";
 import { rodarPesquisa } from "@/lib/pesquisa-rodar";
 import { ABERTURA_PADRAO, CONFIG_VAZIA, type Prospect } from "@/lib/prospeccao";
-import { FUSO_PADRAO, lerAlerta, lerRotinas, planoDoAlerta, registrarEnvio, relogio, rotinasDevidas } from "@/lib/rotinas";
+import { atrasadasParaAvisar, FUSO_PADRAO, lerAlerta, lerRotinas, planoDoAlerta, registrarEnvio, relogio, rotinasDevidas } from "@/lib/rotinas";
 
-export type Tique = { pesquisas: { rotina: string; ok: boolean; novas?: number; erro?: string }[]; alertas: number; retomadas: number; erroAlerta?: string };
+export type Tique = { pesquisas: { rotina: string; ok: boolean; novas?: number; erro?: string }[]; alertas: number; retomadas: number; erroAlerta?: string; atrasadas?: string[] };
 
 const config = async () => {
   const s = await repo().getSettings();
@@ -38,6 +38,7 @@ export async function tique(base: string, agora = Date.now(), opts: { maxPesquis
       // Marca antes de rodar: se a função cair no meio, não repete em loop.
       await gravar({ rodadas: { ...((await config()).rodadas ?? {}), [r.id]: relogio(agora, fuso).data } });
       const res = await rodarPesquisa(r.icp, "agendada", r.quantas);
+      await gravar({ rodou_em: { ...((await config()).rodou_em ?? {}), [r.id]: new Date().toISOString() } });
       out.pesquisas.push(res.ok ? { rotina: r.id, ok: true, novas: res.novas } : { rotina: r.id, ok: false, erro: res.error });
     }
   }
@@ -65,6 +66,21 @@ export async function tique(base: string, agora = Date.now(), opts: { maxPesquis
       if (plano.retomar.length) estado = registrarEnvio(estado, plano.retomar.map((p) => p.id), agora, true, fuso);
       await gravar({ alerta_estado: { ...estado, erro: out.erroAlerta ?? null } });
     }
+  }
+  // 3. Rotinas da máquina sem sinal até 2 h depois do horário: um aviso por dia no canal.
+  cfg = await config();
+  const atrasadas = atrasadasParaAvisar(lerRotinas(cfg.rotinas), cfg.rodadas ?? {}, agora, fuso);
+  if (atrasadas.length) {
+    const canal = lerAlerta(cfg.alerta).canal;
+    const icps = lerIcps(cfg.icps);
+    const nome = (id: string) => (id === GERAL ? "geral" : icps.find((i) => i.id === id)?.nome ?? id);
+    if (canal && cfg.canais) {
+      const texto = `Sem Planilhas: a pesquisa ${atrasadas.map((r) => `${nome(r.icp)} das ${r.hora}h`).join(", ")} não deu sinal hoje. Confira se o computador estava ligado e se o Claude Code ou o Codex está logado (npx sem-planilhas rotina rodar <id> testa na hora).`;
+      await avisar(canal, cfg.canais, texto).catch(() => {});
+    }
+    const data = relogio(agora, fuso).data;
+    out.atrasadas = atrasadas.map((r) => r.id);
+    await gravar({ rodadas: { ...((await config()).rodadas ?? {}), ...Object.fromEntries(atrasadas.map((r) => [`aviso:${r.id}`, data])) } });
   }
   return out;
 }

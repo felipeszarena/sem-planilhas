@@ -14,7 +14,7 @@ import { VERSAO } from "./versao.ts";
  */
 
 export type Agente = "claude" | "codex";
-export type Rotina = { id: string; agente: Agente; icp: string; hora: number; dias: number[]; quantas: number; mcp: string };
+export type Rotina = { id: string; agente: Agente; icp: string; hora: number; dias: number[]; quantas: number; mcp: string; rotina?: string; fuso?: string };
 
 export const PASTA = process.env.SEM_PLANILHAS_HOME ?? join(homedir(), ".sem-planilhas");
 const ARQUIVO = () => join(PASTA, "rotinas.json");
@@ -33,18 +33,23 @@ export function lerArgsRotina(args: string[]): Omit<Rotina, "id"> {
   if (!dias.length) throw new Error("--dias: números de 0 (domingo) a 6 (sábado), separados por vírgula.");
   const quantas = Math.max(1, Math.min(50, Number(v("quantas") ?? 20) || 20));
   const icp = (v("icp") ?? "geral").replace(/[^\w-]/g, "").slice(0, 40) || "geral";
-  return { agente, icp, hora, dias: [...new Set(dias)].sort(), quantas, mcp };
+  const rotina = (v("rotina") ?? "").replace(/[^\w-]/g, "").slice(0, 40);
+  const fuso = (v("fuso") ?? "").trim();
+  if (fuso) {
+    try { new Intl.DateTimeFormat("en-US", { timeZone: fuso }); } catch { throw new Error(`--fuso inválido: ${fuso}`); }
+  }
+  return { agente, icp, hora, dias: [...new Set(dias)].sort(), quantas, mcp, ...(rotina ? { rotina } : {}), ...(fuso ? { fuso } : {}) };
 }
 
 /** O pedido que a IA recebe (o mesmo texto que o app mostra em Rotinas). */
-export function pedidoDaRotina(icp: string, quantas: number): string {
+export function pedidoDaRotina(icp: string, quantas: number, rotina?: string): string {
   const geral = icp === "geral";
   const qual = geral ? "geral" : `do ICP ${icp}`;
   return `Use o MCP sem-planilhas. Faça a pesquisa ${qual} de hoje:
 1. Chame brief_da_pesquisa${geral ? "" : ` com icp "${icp}"`} e listar_empresas para não repetir ninguém.
 2. Pesquise na web empresas que combinam com o brief e têm um fato recente (últimos 90 dias), com o link exato da fonte.
 3. Para cada uma, chame adicionar_empresa${geral ? "" : ` com icp "${icp}"`}. Nunca invente empresa, pessoa, cargo nem link: sem fonte, não grave.
-4. Pare em ${quantas} empresas novas ou quando não houver mais nada com prova. No fim, chame concluir_rotina com quantas gravou.`;
+4. Pare em ${quantas} empresas novas ou quando não houver mais nada com prova. No fim, chame concluir_rotina com quantas gravou${rotina ? ` e rotina "${rotina}"` : ""}.`;
 }
 
 const comando = (id: string) => `npx -y sem-planilhas@${VERSAO} rotina rodar ${id}`;
@@ -123,7 +128,7 @@ function desagendar(id: string) {
 
 /** Monta a chamada da IA para uma rotina. Exposto para os testes. */
 export function chamada(r: Rotina, mcpConfig: string): { cmd: string; args: string[] } {
-  const pedido = pedidoDaRotina(r.icp, r.quantas);
+  const pedido = pedidoDaRotina(r.icp, r.quantas, r.rotina);
   if (r.agente === "claude") {
     return { cmd: "claude", args: ["-p", pedido, "--mcp-config", mcpConfig, "--allowedTools", "mcp__sem-planilhas__*", "WebSearch", "WebFetch"] };
   }
@@ -152,7 +157,9 @@ export function rotina(args: string[], log: (s: string) => void = console.log) {
     const dados = lerArgsRotina(resto);
     if (!tem(dados.agente)) log(`  ! "${dados.agente}" não foi encontrado agora. Instale e faça login antes do primeiro horário.`);
     const todas = lerTodas();
-    const id = `${dados.icp}-${dados.hora}h`.replace(/[^\w-]/g, "");
+    const id = dados.rotina || `${dados.icp}-${dados.hora}h`.replace(/[^\w-]/g, "");
+    const daMaquina = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (dados.fuso && dados.fuso !== daMaquina) log(`  ! O horário usa o relógio deste computador (${daMaquina}), e no Sem Planilhas o fuso é ${dados.fuso}. Ajuste --hora para a hora daqui ou mude o fuso no app.`);
     const r: Rotina = { id, ...dados };
     gravarTodas([...todas.filter((x) => x.id !== id), r]);
     const onde = agendar(r);
