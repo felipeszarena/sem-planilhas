@@ -1,82 +1,80 @@
 # Sem Planilhas
 
-**Prospecção ativa no piloto automático.** Todo dia o Sem Planilhas lê as notícias do seu mercado, usa o modelo de IA que você já tem para achar quem é seu cliente ideal, monta a mensagem de cada um e te chama no Discord, Telegram ou WhatsApp, dois por vez, com a mensagem pronta para copiar. Você aborda, aperta um botão, e ele cuida do resto: fila, reativação de quem não respondeu e histórico.
+**Saiba quem abordar hoje, e o que dizer.** O Sem Planilhas encontra empresas com um motivo real para conversar com você, prepara a mensagem e acompanha cada conversa até o contrato e o recebimento. Código aberto, roda nas suas contas, e os dados dos seus clientes ficam com você.
 
-![Como o Sem Planilhas funciona depois de configurado](docs/video/sem-planilhas-demo.gif)
+```
+pesquisa com prova → fila do dia → conversa → lead → proposta → contrato → recebimento
+```
 
-[Vídeo em MP4](docs/video/sem-planilhas-demo.mp4) · 36 s · dados fictícios
+## O que tem
 
-- **Sem dependências.** Node 23.6+ e um arquivo SQLite. Nada para instalar além do Node.
-- **Skill + MCP.** Funciona dentro do Claude Code e do Codex, com pesquisa profunda opcional (hyperresearch).
-- **Qualquer IA.** Anthropic, OpenAI (ou qualquer API compatível: OpenRouter, Groq), Gemini ou Ollama local. Ou nenhuma: importe CSV.
-- **Prova antes de mensagem.** Todo prospect vem de uma matéria real, com link. Sem fonte, ele fica marcado para pesquisar mais e não entra na fila.
-- **Seu ritmo.** Meta diária, janela de horário, intervalo e régua de mensagens no `sem-planilhas.config.json`.
+| Parte | O que faz |
+| --- | --- |
+| **Prospecção** | Fila do dia com o motivo da conversa, o link da fonte e a mensagem pronta. Quem não responde em 3 dias volta uma vez para retomar. |
+| **Pesquisa com a sua IA** | Geral ou por ICP (recortes do seu cliente ideal). Pela chave de API, o próprio sistema lê as notícias recentes e a IA escolhe quem combina, todo dia. Pelo MCP, a sua IA (Claude, Codex, Gemini CLI, Copilot, OpenCode) pesquisa com o seu plano e grava aqui. Toda empresa precisa de um fato com link: sem prova, não entra. |
+| **Meu negócio** | O cliente ideal em cinco perguntas, os ICPs e a mensagem de abertura. Importa de arquivo (JSON ou Markdown). |
+| **Funil de leads** | Fases que você define, arrastar e soltar, menu do botão direito, chance de fechar e valor ponderado. |
+| **Propostas e contratos** | Proposta por link com aceite, contrato gerado da proposta e assinado por link, com código de verificação do que foi assinado. |
+| **Recebimentos** | Parcelas lidas do contrato, Pix ou link de pagamento, lembrete por e-mail antes e depois do vencimento. |
+| **Formulário público** | `/f`, embutível no seu site, que cria o lead. |
 
-> English summary: daily AI-assisted prospecting from real news sources, a queue of ready-to-send messages, alerts with action buttons on Discord, Telegram or WhatsApp, and automatic follow-ups. Zero dependencies (Node 23.6+, built-in SQLite). Docs are in Portuguese for now.
-
-## Começar em 5 minutos
+## Testar sem instalar nada
 
 ```bash
-npx sem-planilhas init        # cria sem-planilhas.config.json e .env
-# edite o config (seu negócio, cliente ideal, régua) e o .env (IA e canais)
-npx sem-planilhas serve       # liga tudo
+npm install
+npm run dev
 ```
 
-## Usar com Claude Code ou Codex
+Abra `http://localhost:3000`. Sem nenhuma variável de ambiente, o app abre em **modo demonstração**, com dados fictícios em memória.
 
-Na pasta do seu projeto:
+## Colocar no ar
+
+1. **Fork** deste repositório na sua conta do GitHub.
+2. **Vercel:** *Add New › Project* e importe o fork.
+3. **Banco:** no projeto da Vercel, *Storage › Connect Database › Supabase*. A integração cria o banco e preenche as variáveis.
+4. **Quem entra:** `OWNER_EMAILS=voce@suaempresa.com` e publique de novo.
+5. **Primeiro acesso:** abra o endereço, entre pelo link que chega no seu e-mail, clique em *Criar tabelas* e preencha os dados da empresa.
+
+Opcional:
+
+- **E-mails** (propostas, contratos, lembretes): `RESEND_API_KEY` e `EMAIL_FROM` com domínio verificado no Resend.
+- **Tarefas diárias** (lembretes de vencimento e pesquisa automática): `CRON_SECRET` com um valor aleatório (`openssl rand -hex 32`). O `vercel.json` já agenda as duas.
+- **Chave da IA cifrada:** `APP_SECRET` com um valor aleatório. Sem ela, a cifra usa a service key do Supabase.
+- **Fora da Vercel:** roda em qualquer servidor Node.js (Coolify, Railway, VPS). Agende `GET /api/cron/lembretes` e `GET /api/cron/pesquisa` com `Authorization: Bearer <CRON_SECRET>`.
+
+Todas as variáveis estão em [`.env.example`](.env.example). Para conferir uma instalação real: `npm run check:prod` (envs, banco, migrations, RLS, login e e-mail).
+
+## Ligar a sua IA
+
+Em **Conexões**:
+
+- **Chave de API** (Anthropic, OpenAI, OpenRouter ou Gemini): o sistema pesquisa sozinho. A chave fica cifrada no seu banco e o provedor cobra por uso.
+- **MCP** (Claude, Codex, Gemini CLI, Copilot, OpenCode): gere o endereço e conecte a sua IA. Ela lê o cliente ideal e os ICPs e grava as empresas com prova. O endereço pode ser revogado a qualquer momento.
+
+### Pacote `npx` (skill + MCP local)
+
+A pasta [`npx/`](npx) é o pacote `sem-planilhas`: instala a metodologia (skill) e um MCP local no Claude Code ou no Codex, com pesquisa profunda opcional pelo [hyperresearch](https://github.com/jordan-gibbs/hyperresearch).
 
 ```bash
-npx sem-planilhas instalar                 # detecta Claude Code e/ou Codex
-npx sem-planilhas instalar --hyperresearch # + pesquisa profunda (Python 3.11+)
+npx sem-planilhas instalar
 ```
 
-Isso instala a **skill** com a metodologia (cliente ideal em 8 perguntas, rubrica de fit, régua de mensagens, regra de prova) e liga o **MCP** `sem-planilhas`, que dá à sua IA acesso à base: `status`, `ler_config`, `salvar_config`, `fila_do_dia`, `listar_prospects`, `adicionar_prospect`, `marcar`, `salvar_dossie` e `ler_dossies`.
+## Atualizar
 
-Depois, abra a IA na pasta e peça: *"monte meu cliente ideal com o sem-planilhas"*, *"estude o mercado e encha minha base"* ou *"quem eu abordo hoje?"*.
+No GitHub, *Sync fork*. A Vercel publica sozinha, e as tabelas novas são criadas na próxima vez que você abrir a configuração.
 
-**Pesquisa profunda (opcional).** Com [hyperresearch](https://github.com/jordan-gibbs/hyperresearch) (MIT), o estudo de mercado e o dossiê de conta leem centenas de fontes com citação conferida, e o relatório volta para a base como dossiê. Leva de 30 min a mais de uma hora por estudo: fica para o começo e para contas promissoras, não para a rotina diária.
+## Arquitetura em 30 segundos
 
-| | Skill | MCP | hyperresearch |
-|---|---|---|---|
-| Claude Code | `.claude/skills/sem-planilhas` | `.mcp.json` | `/hyperresearch` |
-| Codex | `.agents/skills/sem-planilhas` | `.codex/config.toml` | `$hyperresearch` |
+- Next.js 16 (App Router), React 19, Tailwind v4.
+- `lib/data/`: um repositório com dois adaptadores, Supabase (REST com service key, RLS ligado) e demonstração (memória). As telas não sabem qual.
+- `lib/pesquisa.ts`: a pesquisa, pura (notícias, prompts e a regra de prova). `lib/ia.ts`: os provedores. `lib/mcp.ts`: o servidor MCP.
+- `lib/prospeccao.ts`, `lib/icp.ts`, `lib/types.ts`: regras puras, testadas com `node --test`.
+- `supabase/migrations/`: SQL idempotente e versionado.
 
-## Como funciona
+## Seus dados são seus
 
-```
-06:00  pesquisa   feeds do seu mercado (sem IA) → o modelo escolhe quem é cliente ideal
-                  → cada prospect entra com gatilho, link da fonte e mensagem montada
-07:00  clipping   os links do dia no seu canal (sem IA)
-08–20h alertas    a cada 20 min, 2 prospects: cartão + mensagem para copiar + botões
-09:00  reativação quem foi abordado e não respondeu em 2 dias volta com o follow-up
-```
+Tudo roda na sua conta. Os dados dos seus clientes ficam no seu banco, e ninguém mais tem acesso a eles.
 
-Botões: **Abordei · Qualificar · Adiar · Descartar**. Depois de abordar: **Aceitou o convite** (a mensagem pós-aceite chega na hora) e **Respondeu**. Na reativação: **Reenviei · Respondeu · Sem resposta**.
+## Licença
 
-## Comandos
-
-| Comando | O que faz |
-|---|---|
-| `serve` | Roda tudo: pesquisa, alertas, reativação, clipping e botões do Telegram |
-| `pesquisar` | Roda a pesquisa agora |
-| `importar lista.csv` | Importa prospects (CSV ou JSON), sem IA |
-| `fila` | Mostra os próximos da fila |
-| `alertar [reativacao]` | Manda o próximo alerta agora |
-| `marcar <id> <ação>` | Registra uma ação pela linha de comando |
-| `pausar [off]` | Pausa os alertas por 24 h |
-| `status` | Números do dia |
-
-## Documentação
-
-- [Configuração e régua de mensagens](docs/configuracao.md)
-- [Provedores de IA](docs/provedores-ia.md)
-- [Canais: Discord, Telegram e WhatsApp](docs/canais.md)
-- [Arquitetura](docs/arquitetura.md)
-- [Rodar 24 h num servidor](docs/servidor.md)
-
-## Origem
-
-Nasceu do sistema de prospecção que eu uso no meu estúdio. Esta é a versão aberta, sem nada de uma empresa específica: as regras de negócio são suas e ficam no seu config.
-
-Licença MIT.
+[MIT](LICENSE). O nome e a marca Sem Planilhas não fazem parte da licença: um fork redistribuído precisa usar outro nome.

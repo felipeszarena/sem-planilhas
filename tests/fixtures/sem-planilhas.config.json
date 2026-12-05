@@ -1,0 +1,77 @@
+{
+  "negocio": {
+    "nome": "Estúdio Exemplo",
+    "oferta": "Identidade visual e site para pequenas empresas em crescimento.",
+    "clienteIdeal": "Pequenas empresas de serviços com 5 a 50 pessoas que acabaram de crescer e ainda usam a marca do começo.",
+    "sinal": "Abriu uma unidade nova, lançou um serviço ou contratou a primeira pessoa de marketing nos últimos 90 dias.",
+    "foraDoPerfil": "Grandes redes e empresas sem site próprio.",
+    "fontes": [
+      "Jornais de negócios da região",
+      "LinkedIn das empresas"
+    ],
+    "idioma": "pt-BR"
+  },
+  "faixas": {
+    "foco": "Cresceu agora e a marca ficou para trás.",
+    "radar": "Já tem marca madura: contato leve, sem proposta."
+  },
+  "regua": {
+    "convite": "Oi, {nome}! Vi {gatilho}. Sou {seu_nome}, {sua_frase}. Vale conectar?",
+    "posAceite": "Obrigado por aceitar, {nome}. {pergunta}",
+    "followUp": "Oi, {nome}, voltando aqui sem pressa: {pergunta}"
+  },
+  "voce": {
+    "nome": "Ana",
+    "frase": "faço marca e site para empresas em crescimento"
+  },
+  "ritmo": {
+    "metaDiaria": 72,
+    "pesquisaPorDia": 80,
+    "inicio": 8,
+    "fim": 20,
+    "intervaloMin": 20,
+    "porAlerta": 2,
+    "horaReativacao": 9,
+    "diasParaReativar": 2,
+    "fuso": "America/Sao_Paulo"
+  },
+  "canais": [
+    "discord",
+    "telegram"
+  ],
+  "clipping": {
+    "ativo": true,
+    "hora": 7,
+    "feeds": [
+      {
+        "nome": "Startups.com.br",
+        "url": "https://startups.com.br/feed/"
+      },
+      {
+        "nome": "NeoFeed",
+        "url": "https://neofeed.com.br/feed/"
+      },
+      {
+        "nome": "Google Notícias · aportes",
+        "url": "https://news.google.com/rss/search?q=startup+aporte+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+      }
+    ]
+  },
+  "icps": [
+    {
+      "id": "clinicas",
+      "nome": "Clínicas abrindo unidade",
+      "clienteIdeal": "Clínicas e consultórios abrindo a segunda unidade.",
+      "sinal": "Anunciou a nova unidade.",
+      "fontes": [
+        "Jornais da região"
+      ],
+      "convite": "Oi, {nome}! Vi {gatilho}. Faço marca para clínicas em crescimento. Vale conectar?"
+    },
+    {
+      "id": "escolas",
+      "nome": "Escolas e cursos",
+      "clienteIdeal": "Escolas e cursos livres lançando turma ou curso novo."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/lembretes",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/pesquisa",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}

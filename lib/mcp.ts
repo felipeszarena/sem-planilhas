@@ -1,0 +1,150 @@
+import "server-only";
+import { timingSafeEqual } from "node:crypto";
+import { repo, isDemo } from "@/lib/data";
+import { hashToken } from "@/lib/cofre";
+import { briefDaPesquisa, lerIcps, nomeDoIcp } from "@/lib/icp";
+import { filaDoDia, faltaNoPerfil, lerEdicao, STATUS_PROSPECT, type NovoProspect, type Prospect, type StatusProspect } from "@/lib/prospeccao";
+import { CORE_VERSION as VERSION } from "@/lib/version";
+
+/**
+ * Servidor MCP do Sem Planilhas (transporte HTTP, respostas em JSON). A IA da
+ * pessoa (Claude, Codex, Gemini CLI, Copilot, OpenCode) lê o cliente ideal e
+ * grava empresas com prova. O endereço leva um token secreto; só o hash fica salvo.
+ */
+
+type Args = Record<string, unknown>;
+type Ferramenta = { descricao: string; schema: Record<string, unknown>; rodar: (a: Args) => Promise<unknown> };
+const obj = (props: Record<string, unknown>, required: string[] = []) => ({ type: "object", properties: props, required, additionalProperties: false });
+const txt = (description: string) => ({ type: "string", description });
+const num = (description: string) => ({ type: "number", description });
+
+/** O token do endereço confere com o salvo? No demo, "demo" sempre entra. */
+export async function tokenValido(token: string): Promise<boolean> {
+  if (isDemo()) return token === "demo";
+  const { prospeccao } = await repo().getSettings();
+  const salvo = prospeccao?.mcp?.hash;
+  if (!salvo || !token) return false;
+  const a = Buffer.from(hashToken(token)), b = Buffer.from(salvo);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+const resumo = (p: Prospect, icps: ReturnType<typeof lerIcps>) => ({ id: p.id, empresa: p.empresa, contato: p.contato, cargo: p.cargo, etapa: STATUS_PROSPECT[p.status], fato: p.fato, link: p.fonte_url, nota: p.nota, icp: nomeDoIcp(icps, p.icp) ?? "geral" });
+
+async function contexto() {
+  const r = repo();
+  const { prospeccao } = await r.getSettings();
+  return { r, perfil: prospeccao?.perfil ?? null, icps: lerIcps(prospeccao?.icps) };
+}
+
+export const FERRAMENTAS: Record<string, Ferramenta> = {
+  status: {
+    descricao: "Como está a base: cliente ideal preenchido, ICPs, empresas por etapa e a fila de hoje. Comece por aqui.",
+    schema: obj({}),
+    async rodar() {
+      const { r, perfil, icps } = await contexto();
+      const todos = await r.listProspects();
+      const porEtapa = Object.fromEntries((Object.keys(STATUS_PROSPECT) as StatusProspect[]).map((s) => [STATUS_PROSPECT[s], todos.filter((p) => p.status === s).length]));
+      return { cliente_ideal: perfil && !faltaNoPerfil(perfil).length ? "preenchido" : "falta preencher em Meu negócio", icps: icps.map((i) => ({ id: i.id, nome: i.nome })), empresas: todos.length, por_etapa: porEtapa, fila_de_hoje: filaDoDia(todos, Date.now()).length };
+    },
+  },
+  brief_da_pesquisa: {
+    descricao: "O pedido de pesquisa pronto: o que a pessoa vende, quem procurar, quem evitar, o sinal e onde pesquisar. Geral, ou estreitado por um ICP. Leia antes de pesquisar na web.",
+    schema: obj({ icp: txt('id do ICP (veja status); vazio = pesquisa geral') }),
+    async rodar(a) {
+      const { perfil, icps } = await contexto();
+      if (!perfil || faltaNoPerfil(perfil).length) throw new Error("O cliente ideal ainda não foi preenchido em Meu negócio.");
+      const icp = a.icp ? icps.find((i) => i.id === a.icp) : null;
+      if (a.icp && !icp) throw new Error(`ICP "${String(a.icp)}" não existe. Disponíveis: ${icps.map((i) => i.id).join(", ") || "nenhum"}.`);
+      return { icp: icp?.id ?? "geral", brief: briefDaPesquisa(perfil, icp ?? null), depois: "Para cada empresa com fato recente e link da fonte, chame adicionar_empresa com o mesmo icp." };
+    },
+  },
+  listar_empresas: {
+    descricao: "Empresas da base, para não repetir e para consultar. Filtre por etapa, ICP ou texto.",
+    schema: obj({ etapa: txt("fila | abordada | respondeu | lead | encerrada"), icp: txt('id do ICP, ou "geral"'), busca: txt("Texto livre"), limite: num("Padrão 50") }),
+    async rodar(a) {
+      const { r, icps } = await contexto();
+      const q = typeof a.busca === "string" ? a.busca.toLowerCase() : "";
+      return (await r.listProspects())
+        .filter((p) => (!a.etapa || p.status === a.etapa) && (!a.icp || (a.icp === "geral" ? !p.icp : p.icp === a.icp)) && (!q || `${p.empresa} ${p.contato ?? ""} ${p.fato}`.toLowerCase().includes(q)))
+        .slice(0, Math.min(200, Number(a.limite) || 50))
+        .map((p) => resumo(p, icps));
+    },
+  },
+  adicionar_empresa: {
+    descricao: "Grava uma empresa na fila. Regra de prova: precisa de um fato recente e do link exato da fonte. Não invente empresa, pessoa nem link.",
+    schema: obj({
+      empresa: txt("Nome da empresa"),
+      fato: txt('O fato, completando a frase "Vi que a <empresa> ..." (ex.: "abriu a segunda unidade"), sem ponto final'),
+      link: txt("Link exato da fonte do fato (https)"),
+      data_do_fato: txt("AAAA-MM-DD, se souber"),
+      contato: txt("Quem decide"),
+      cargo: txt("Cargo"),
+      combina: txt("Por que combina, em uma frase"),
+      nota: num("0 a 100"),
+      icp: txt("id do ICP da pesquisa (vazio = geral)"),
+      linkedin: txt("URL do LinkedIn do contato"),
+      site: txt("Site da empresa"),
+    }, ["empresa", "fato", "link"]),
+    async rodar(a) {
+      const { r, icps } = await contexto();
+      if (!/^https:\/\/\S+$/.test(String(a.link ?? ""))) throw new Error("Sem link https da fonte, a empresa não entra (regra de prova).");
+      const icp = a.icp && a.icp !== "geral" ? String(a.icp) : null;
+      if (icp && !icps.some((i) => i.id === icp)) throw new Error(`ICP "${icp}" não existe.`);
+      const d = lerEdicao({ empresa: a.empresa, fato: String(a.fato ?? "").replace(/\.$/, ""), fonte_url: a.link, contato: a.contato, cargo: a.cargo, combina: a.combina, linkedin: a.linkedin, site: a.site });
+      if ("erro" in d) throw new Error(d.erro);
+      const nome = d.empresa!.toLowerCase();
+      if ((await r.listProspects()).some((p) => p.empresa.toLowerCase() === nome)) return { ok: false, motivo: "Já está na base." };
+      const quando = typeof a.data_do_fato === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.data_do_fato) ? new Date(`${a.data_do_fato}T12:00:00Z`).toISOString() : null;
+      const novo: NovoProspect = {
+        empresa: d.empresa!, fato: d.fato!, fato_em: quando, contato: d.contato ?? null, cargo: d.cargo ?? null,
+        fonte: new URL(String(a.link)).hostname.replace(/^www\./, ""), fonte_url: d.fonte_url ?? null, combina: d.combina ?? "",
+        nota: Math.max(0, Math.min(100, Math.round(Number(a.nota) || 50))), status: "fila", qualificada: false, adiada_ate: null, ultimo_toque: null,
+        retomadas: 0, motivo: null, lead_id: null, anterior: null, email: null, linkedin: d.linkedin ?? null, site: d.site ?? null,
+        notas: [{ em: new Date().toISOString(), texto: "Trazida pela sua IA (MCP)", tipo: "acao" }], icp,
+      };
+      const [p] = await r.createProspects([novo]);
+      return { ok: true, id: p?.id, na_fila: true };
+    },
+  },
+  fila_do_dia: {
+    descricao: "Quem abordar hoje, na ordem da fila, com o motivo e o link.",
+    schema: obj({ limite: num("Padrão 10") }),
+    async rodar(a) {
+      const { r, icps } = await contexto();
+      return filaDoDia(await r.listProspects(), Date.now()).slice(0, Math.min(50, Number(a.limite) || 10)).map((p) => resumo(p, icps));
+    },
+  },
+};
+
+type Msg = { jsonrpc?: string; id?: string | number | null; method?: string; params?: { name?: string; arguments?: Args; protocolVersion?: unknown } };
+
+/** Uma mensagem JSON-RPC → resposta, ou null para notificação. */
+export async function responder(m: Msg): Promise<object | null> {
+  if (m.id === undefined) return null;
+  const ok = (result: unknown) => ({ jsonrpc: "2.0", id: m.id, result });
+  const erro = (code: number, message: string) => ({ jsonrpc: "2.0", id: m.id ?? null, error: { code, message } });
+  switch (m.method) {
+    case "initialize":
+      return ok({
+        protocolVersion: typeof m.params?.protocolVersion === "string" ? m.params.protocolVersion : "2025-06-18",
+        capabilities: { tools: {} },
+        serverInfo: { name: "sem-planilhas", version: VERSION },
+        instructions: "Base de prospecção do Sem Planilhas. Comece por status e brief_da_pesquisa. Toda empresa precisa de um fato recente e do link da fonte.",
+      });
+    case "ping":
+      return ok({});
+    case "tools/list":
+      return ok({ tools: Object.entries(FERRAMENTAS).map(([name, f]) => ({ name, description: f.descricao, inputSchema: f.schema })) });
+    case "tools/call": {
+      const f = FERRAMENTAS[m.params?.name ?? ""];
+      if (!f) return erro(-32602, `Ferramenta desconhecida: ${m.params?.name}`);
+      try {
+        return ok({ content: [{ type: "text", text: JSON.stringify(await f.rodar(m.params?.arguments ?? {}), null, 2) }] });
+      } catch (e) {
+        return ok({ content: [{ type: "text", text: (e as Error).message }], isError: true });
+      }
+    }
+    default:
+      return erro(-32601, `Método não suportado: ${m.method}`);
+  }
+}
