@@ -4,6 +4,8 @@ import { lerIcps, GERAL } from "@/lib/icp";
 import { buscarFeed, gerador } from "@/lib/ia";
 import { pesquisar } from "@/lib/pesquisa";
 import { CONFIG_VAZIA, faltaNoPerfil, type ProspeccaoConfig, type UltimaPesquisa } from "@/lib/prospeccao";
+import { emitir } from "@/lib/webhooks";
+import { empresaApi } from "@/lib/integracoes";
 
 export type Rodada = { ok: true; novas: number; lidas: number; icp: string | null } | { ok: false; error: string };
 
@@ -23,7 +25,7 @@ export async function rodarPesquisa(icpId: string, origem: UltimaPesquisa["orige
   try {
     const existentes = new Set((await r.listProspects()).map((p) => p.empresa.toLowerCase()));
     const res = await pesquisar({ geral: cfg.perfil, icp, gerar: gerador(cfg.api), buscar: buscarFeed, existentes, agora, max });
-    if (res.novas.length) await r.createProspects(res.novas);
+    if (res.novas.length) for (const p of await r.createProspects(res.novas)) emitir("empresa.nova", empresaApi(p));
     await gravar({ em: new Date(agora).toISOString(), icp: icp?.id ?? null, novas: res.novas.length, lidas: res.lidas, erro: null, origem });
     return { ok: true, novas: res.novas.length, lidas: res.lidas, icp: icp?.nome ?? null };
   } catch (e) {

@@ -6,6 +6,8 @@ import { emailLayout, sendEmail } from "@/lib/mailer";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/site-url";
 import { brl, SIGNER_DOC_TYPES } from "@/lib/types";
+import { emitir } from "@/lib/webhooks";
+import { contratoApi } from "@/lib/integracoes";
 
 /** Assinatura pública do contrato (nome + documento fiscal + endereço). */
 export async function POST(req: Request) {
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
   }
 
   const settings = await r.getSettings();
-  await r.updateContract(c.id, {
+  const assinado = await r.updateContract(c.id, {
     status: "signed",
     signed_at: new Date().toISOString(),
     signer_name: name,
@@ -42,6 +44,7 @@ export async function POST(req: Request) {
     // Impressão digital do que foi assinado (o painel avisa se mudar depois).
     content_hash: contractContentHash(c, settings),
   });
+  if (assinado) emitir("contrato.assinado", contratoApi(assinado));
 
   const lead = c.lead_id ? await r.getLead(c.lead_id) : null;
   if (lead) {

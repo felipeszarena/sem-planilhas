@@ -9,7 +9,14 @@ import { VERSAO } from "./versao.ts";
  * da pasta atual e, se a pessoa quiser, o hyperresearch para pesquisa profunda. */
 
 export type Alvo = "claude" | "codex";
-export type Opcoes = { dir: string; alvos: Alvo[]; hyperresearch: boolean | null; log?: (s: string) => void };
+/** `mcp`: o endereço do seu Sem Planilhas (Conexões). `semApp`: base local, só para testar sem o app. */
+export type Opcoes = { dir: string; alvos: Alvo[]; hyperresearch: boolean | null; mcp?: string | null; semApp?: boolean; log?: (s: string) => void };
+
+/** Endereço MCP do app: https (ou localhost para testes), terminando em /api/mcp/<token>. */
+export const enderecoValido = (v: string | null | undefined) => {
+  const u = (v ?? "").trim();
+  return /^https:\/\/\S+\/api\/mcp\/\S+$/.test(u) || /^http:\/\/localhost(:\d+)?\/api\/mcp\/\S+$/.test(u) ? u : null;
+};
 
 /** Raiz do pacote (funciona de src/ e de dist/). */
 export const PACOTE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -30,32 +37,33 @@ export function lerArgs(argv: string[], dir = process.cwd()): Opcoes {
   const alvoArg = argv.find((a) => a.startsWith("--alvo="))?.split("=")[1];
   const alvos: Alvo[] = alvoArg === "all" || alvoArg === "todos" ? ["claude", "codex"] : alvoArg === "claude" || alvoArg === "codex" ? [alvoArg] : detectarAlvos(dir);
   const hyperresearch = argv.includes("--hyperresearch") ? true : argv.includes("--sem-hyperresearch") ? false : null;
-  return { dir, alvos, hyperresearch };
+  const mcp = argv.find((a) => a.startsWith("--mcp="))?.slice(6) ?? (argv.includes("--mcp") ? argv[argv.indexOf("--mcp") + 1] : null);
+  return { dir, alvos, hyperresearch, mcp: mcp ?? null, semApp: argv.includes("--sem-app") };
 }
 
 /** Escreve o MCP no .mcp.json do projeto (Claude Code), sem mexer nos outros servidores. */
-function mcpClaude(dir: string) {
+function mcpClaude(dir: string, url: string | null) {
   const arq = join(dir, ".mcp.json");
   const atual = existsSync(arq) ? JSON.parse(readFileSync(arq, "utf8")) : {};
-  atual.mcpServers = { ...(atual.mcpServers ?? {}), "sem-planilhas": MCP };
+  atual.mcpServers = { ...(atual.mcpServers ?? {}), "sem-planilhas": url ? { type: "http", url } : MCP };
   writeFileSync(arq, JSON.stringify(atual, null, 2) + "\n");
   return arq;
 }
 
 /** Escreve o MCP no .codex/config.toml do projeto (Codex), trocando só o bloco do sem-planilhas. */
-function mcpCodex(dir: string) {
+function mcpCodex(dir: string, url: string | null) {
   const arq = join(dir, ".codex", "config.toml");
   mkdirSync(dirname(arq), { recursive: true });
-  const bloco = `[mcp_servers.sem-planilhas]\ncommand = "${MCP.command}"\nargs = [${MCP.args.map((a) => JSON.stringify(a)).join(", ")}]\n`;
+  const bloco = url ? `[mcp_servers.sem-planilhas]\nurl = ${JSON.stringify(url)}\n` : `[mcp_servers.sem-planilhas]\ncommand = "${MCP.command}"\nargs = [${MCP.args.map((a) => JSON.stringify(a)).join(", ")}]\n`;
   const atual = existsSync(arq) ? readFileSync(arq, "utf8") : "";
   const semBloco = atual.replace(/\[mcp_servers\.(?:"sem-planilhas"|sem-planilhas)\][\s\S]*?(?=\n\[|$)/, "").trimEnd();
   writeFileSync(arq, (semBloco ? semBloco + "\n\n" : "") + bloco);
   return arq;
 }
 
-function ignorar(dir: string, linhas: string[]) {
+function ignorar(dir: string, linhas: string[], sempre = false) {
   const arq = join(dir, ".gitignore");
-  if (!existsSync(join(dir, ".git")) && !existsSync(arq)) return;
+  if (!sempre && !existsSync(join(dir, ".git")) && !existsSync(arq)) return;
   const atual = existsSync(arq) ? readFileSync(arq, "utf8") : "";
   const faltam = linhas.filter((l) => !atual.split(/\r?\n/).includes(l));
   if (faltam.length) appendFileSync(arq, `${atual && !atual.endsWith("\n") ? "\n" : ""}# sem-planilhas\n${faltam.join("\n")}\n`);
@@ -94,17 +102,36 @@ export async function instalar(o: Opcoes) {
   const { dir, alvos } = o;
   log(`Sem Planilhas ${VERSAO} → ${dir}\n`);
 
-  // 1. Config e .env de exemplo (sem sobrescrever).
-  for (const [de, para] of [["sem-planilhas.config.example.json", "sem-planilhas.config.json"], ["env.example", ".env"]]) {
-    if (!existsSync(join(dir, para))) copyFileSync(join(PACOTE, de), join(dir, para)), log(`  ✓ ${para} criado do exemplo`);
+  // 0. Onde ficam as empresas: no seu Sem Planilhas (padrão) ou, só para testar, numa base local.
+  let url = o.semApp ? null : enderecoValido(o.mcp);
+  if (!o.semApp && !url) {
+    if (o.mcp) throw new Error("Esse endereço não parece o do Sem Planilhas. Copie em Conexões › “Claude, Codex e outras” (termina em /api/mcp/…).");
+    if (!process.stdin.isTTY) throw new Error("Informe o endereço do seu Sem Planilhas: npx sem-planilhas instalar --mcp \"ENDEREÇO\" (em Conexões). Sem o app, use --sem-app.");
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const r = await rl.question("Cole o endereço do seu Sem Planilhas (Conexões › “Claude, Codex e outras”).\nSem o sistema no ar? Deixe vazio e rode de novo com --sem-app.\n> ");
+    rl.close();
+    url = enderecoValido(r);
+    if (!url) throw new Error("Sem endereço, nada foi instalado. Gere em Conexões, no Sem Planilhas, ou use --sem-app.");
   }
-  ignorar(dir, [".env", "data/"]);
+
+  if (url) {
+    // O endereço leva o token: os arquivos de configuração não podem ir para o git.
+    ignorar(dir, [".mcp.json", ".codex/config.toml"], true);
+    log("  ✓ Ligado ao seu Sem Planilhas: as empresas que a sua IA achar entram direto no app.");
+  } else {
+    // Modo sem app: config e base local (SQLite) nesta pasta.
+    for (const [de, para] of [["sem-planilhas.config.example.json", "sem-planilhas.config.json"], ["env.example", ".env"]]) {
+      if (!existsSync(join(dir, para))) copyFileSync(join(PACOTE, de), join(dir, para)), log(`  ✓ ${para} criado do exemplo`);
+    }
+    ignorar(dir, [".env", "data/"]);
+    log("  · Modo sem app: as empresas ficam numa base local (data/), fora do Sem Planilhas.");
+  }
 
   // 2. Skill e MCP por IA.
   for (const a of alvos) {
     const destino = join(dir, a === "claude" ? ".claude" : ".agents", "skills", "sem-planilhas");
     cpSync(join(PACOTE, "skill"), destino, { recursive: true, force: true });
-    const mcp = a === "claude" ? mcpClaude(dir) : mcpCodex(dir);
+    const mcp = a === "claude" ? mcpClaude(dir, url) : mcpCodex(dir, url);
     log(`  ✓ ${a === "claude" ? "Claude Code" : "Codex"}: skill em ${destino.replace(dir + "/", "")}, MCP em ${mcp.replace(dir + "/", "")}`);
   }
 
@@ -125,8 +152,8 @@ export async function instalar(o: Opcoes) {
   log(`
 Pronto. Agora:
   1. ${usa("claude") ? "Abra o Claude Code nesta pasta (aprove o servidor MCP sem-planilhas quando ele pedir)" : ""}${usa("claude") && usa("codex") ? "\n     ou " : ""}${usa("codex") ? "Abra o Codex nesta pasta (o projeto precisa ser confiável para ele ler .codex/config.toml)" : ""}
-  2. Peça: "monte meu cliente ideal com o sem-planilhas"
+  2. Peça: ${url ? '"use o sem-planilhas: leia o brief da pesquisa e grave 10 empresas novas"' : '"monte meu cliente ideal com o sem-planilhas"'}
   3. ${comHyper ? 'Depois: "estude o mercado e encha minha base"' : 'Depois: "quem eu abordo hoje?"'}
-  Para alertas no Discord/Telegram/WhatsApp e a pesquisa diária: preencha o .env e rode npx sem-planilhas serve`);
-  return { alvos, hyperresearch: comHyper };
+  ${url ? "Para pesquisar sozinho todo dia: crie a pesquisa em Rotinas, no app, e rode o comando que aparece lá." : "Para alertas e pesquisa diária sem o app: preencha o .env e rode npx sem-planilhas serve"}`);
+  return { alvos, hyperresearch: comHyper, app: Boolean(url) };
 }

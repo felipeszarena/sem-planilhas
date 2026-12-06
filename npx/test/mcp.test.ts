@@ -63,13 +63,13 @@ test("mcp: servidor stdio responde linha a linha", async () => {
   assert.equal(JSON.parse(b.result.content[0].text).prospects, 0);
 });
 
-test("instalar: skill e MCP no Claude Code e no Codex, sem apagar o que existe", async () => {
+test("instalar --sem-app: skill e MCP local no Claude Code e no Codex, sem apagar o que existe", async () => {
   const dir = mkdtempSync(join(tmpdir(), "sp-inst-"));
   writeFileSync(join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { outro: { command: "x" } } }));
   writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
   const log: string[] = [];
-  await instalar({ dir, alvos: ["claude", "codex"], hyperresearch: false, log: (s) => log.push(s) });
-  await instalar({ dir, alvos: ["codex"], hyperresearch: false, log: () => {} }); // idempotente
+  await instalar({ dir, alvos: ["claude", "codex"], hyperresearch: false, semApp: true, log: (s) => log.push(s) });
+  await instalar({ dir, alvos: ["codex"], hyperresearch: false, semApp: true, log: () => {} }); // idempotente
 
   assert.ok(existsSync(join(dir, ".claude/skills/sem-planilhas/SKILL.md")));
   assert.ok(existsSync(join(dir, ".agents/skills/sem-planilhas/references/metodologia.md")));
@@ -81,4 +81,23 @@ test("instalar: skill e MCP no Claude Code e no Codex, sem apagar o que existe",
   assert.ok(existsSync(join(dir, "sem-planilhas.config.json")));
   assert.match(readFileSync(join(dir, ".gitignore"), "utf8"), /^\.env$/m);
   assert.ok(log.some((l) => l.includes("Pesquisa profunda desligada")));
+});
+
+test("instalar com o endereço do app: MCP remoto, sem base local, arquivos fora do git", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sp-app-"));
+  const URL_APP = "https://app.exemplo.com/api/mcp/tok_abc";
+  writeFileSync(join(dir, ".mcp.json"), JSON.stringify({ mcpServers: { outro: { command: "x" } } }));
+  const log: string[] = [];
+  const r = await instalar({ dir, alvos: ["claude", "codex"], hyperresearch: false, mcp: URL_APP, log: (s) => log.push(s) });
+  assert.equal(r.app, true);
+  const mcp = JSON.parse(readFileSync(join(dir, ".mcp.json"), "utf8"));
+  assert.deepEqual(mcp.mcpServers["sem-planilhas"], { type: "http", url: URL_APP });
+  assert.ok(mcp.mcpServers.outro, "não apaga os outros servidores");
+  assert.match(readFileSync(join(dir, ".codex/config.toml"), "utf8"), /\[mcp_servers\.sem-planilhas\]\nurl = "https:\/\/app\.exemplo\.com\/api\/mcp\/tok_abc"/);
+  const gi = readFileSync(join(dir, ".gitignore"), "utf8");
+  assert.match(gi, /^\.mcp\.json$/m);
+  assert.match(gi, /^\.codex\/config\.toml$/m);
+  assert.ok(!existsSync(join(dir, "sem-planilhas.config.json")), "sem base local");
+  assert.ok(existsSync(join(dir, ".claude/skills/sem-planilhas/SKILL.md")));
+  await assert.rejects(instalar({ dir, alvos: ["claude"], hyperresearch: false, mcp: "https://outro.com/qualquer", log: () => {} }), /não parece o do Sem Planilhas/);
 });

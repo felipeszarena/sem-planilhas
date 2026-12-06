@@ -5,6 +5,8 @@ import { emailLayout, sendEmail } from "@/lib/mailer";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/site-url";
 import { ownerEmails } from "@/lib/auth";
+import { emitir } from "@/lib/webhooks";
+import { leadApi } from "@/lib/integracoes";
 
 /** Formulário público (/f) → lead novo no funil + aviso ao estúdio. */
 export async function POST(req: Request) {
@@ -41,6 +43,7 @@ export async function POST(req: Request) {
     notes: null,
     lost_reason: null,
   });
+  emitir("lead.novo", leadApi(lead));
   await r.addActivity({
     lead_id: lead.id,
     kind: "system",

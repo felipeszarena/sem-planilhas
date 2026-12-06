@@ -6,6 +6,8 @@ import { emailLayout, sendEmail } from "@/lib/mailer";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { siteUrl } from "@/lib/site-url";
 import { brl, proposalAcceptedTotal, proposalExpired } from "@/lib/types";
+import { emitir } from "@/lib/webhooks";
+import { propostaApi } from "@/lib/integracoes";
 
 /** Aceite público da proposta — com os itens removíveis que o cliente tirou. */
 export async function POST(req: Request) {
@@ -44,6 +46,7 @@ export async function POST(req: Request) {
     removed,
   });
   const total = proposalAcceptedTotal({ scope: p.scope, removed });
+  if (accepted) emitir("proposta.aceita", propostaApi(accepted));
 
   if (p.lead_id) {
     const lead = await r.getLead(p.lead_id);

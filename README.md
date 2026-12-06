@@ -17,6 +17,7 @@ pesquisa com prova → fila do dia → conversa → lead → proposta → contra
 | **Funil de leads** | Fases que você define, arrastar e soltar, menu do botão direito, chance de fechar e valor ponderado. |
 | **Propostas e contratos** | Proposta por link com aceite, contrato gerado da proposta e assinado por link, com código de verificação do que foi assinado. |
 | **Recebimentos** | Parcelas lidas do contrato, Pix ou link de pagamento, lembrete por e-mail antes e depois do vencimento. |
+| **Integrações** | API v1 de leitura (empresas, leads, propostas, contratos, recebimentos e números do dia) para dashboards e sistemas internos, e webhooks de saída assinados para o seu OS, n8n, Zapier ou Make. Veja [docs/integracoes.md](docs/integracoes.md). |
 | **Formulário público** | `/f`, embutível no seu site, que cria o lead. |
 
 ## Testar sem instalar nada
@@ -65,8 +66,10 @@ O comando agenda no launchd (macOS) ou no cron (Linux) e chama o Claude Code ou 
 A pasta [`npx/`](npx) é o pacote `sem-planilhas`: instala a metodologia (skill) e um MCP local no Claude Code ou no Codex, com pesquisa profunda opcional pelo [hyperresearch](https://github.com/jordan-gibbs/hyperresearch).
 
 ```bash
-npx sem-planilhas instalar
+npx sem-planilhas instalar --mcp "ENDEREÇO DO SEU SEM PLANILHAS"
 ```
+
+O endereço fica em Conexões. Com ele, a sua IA grava direto no app. Sem o app no ar, `--sem-app` cria uma base local só para testar.
 
 ## Atualizar
 

@@ -28,6 +28,11 @@ Você conduz a prospecção ativa da pessoa com o método do Sem Planilhas. A ba
 
 ## Ferramentas do MCP
 
-`status` · `ler_config` · `salvar_config` · `brief_da_pesquisa` · `fila_do_dia` · `listar_prospects` · `adicionar_prospect` · `marcar` · `salvar_dossie` · `ler_dossies`
+**Ligado ao seu Sem Planilhas** (o padrão, `npx sem-planilhas instalar --mcp ENDEREÇO`):
+`status` · `brief_da_pesquisa` · `listar_empresas` · `adicionar_empresa` · `fila_do_dia` · `marcar` · `concluir_rotina`.
+O cliente ideal e os ICPs são editados no app, em Meu negócio: aqui você só lê (pelo `brief_da_pesquisa`). Estudos de mercado e dossiês: anote o resultado na conversa e grave as empresas com `adicionar_empresa`.
 
-Se o MCP não aparecer, peça para a pessoa rodar `npx sem-planilhas instalar` na pasta do projeto e reiniciar a sessão.
+**Modo sem app** (`--sem-app`, base local só para testar):
+`status` · `ler_config` · `salvar_config` · `brief_da_pesquisa` · `fila_do_dia` · `listar_prospects` · `adicionar_prospect` · `marcar` · `salvar_dossie` · `ler_dossies`.
+
+Comece sempre por `status`: ele diz em qual dos dois modos você está. Se o MCP não aparecer, peça para a pessoa rodar `npx sem-planilhas instalar --mcp "ENDEREÇO"` (o endereço fica em Conexões, no app) e reiniciar a sessão.

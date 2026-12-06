@@ -11,6 +11,8 @@ import { aplicarNoBanco } from "@/lib/acoes";
 import { faltaNoIcp, lerIcps, nomeDoIcp, GERAL } from "@/lib/icp";
 import { exemplosDoIcp } from "@/lib/prospeccao";
 import { rodarPesquisa } from "@/lib/pesquisa-rodar";
+import { emitir } from "@/lib/webhooks";
+import { empresaApi, leadApi } from "@/lib/integracoes";
 
 type Resultado = { ok: boolean; error?: string };
 const ok = (): Resultado => {
@@ -52,7 +54,10 @@ export async function moverProspect(id: string, para: StatusProspect): Promise<R
   const patch = p && mudarStatus(p, para, requestTime());
   if (!p || !patch) return erro("Essa empresa não pode ir para essa etapa.");
   patch.notas = anotar(p, `Moveu para ${STATUS_PROSPECT[para]}`, "acao");
-  return (await repo().updateProspect(id, patch, p.status)) ? ok() : erro("Essa empresa já mudou de situação.");
+  const movida = await repo().updateProspect(id, patch, p.status);
+  if (!movida) return erro("Essa empresa já mudou de situação.");
+  if (para === "abordada" || para === "respondeu") emitir(para === "abordada" ? "empresa.abordada" : "empresa.respondeu", empresaApi(movida));
+  return ok();
 }
 
 export async function excluirProspect(id: string): Promise<Resultado> {
@@ -65,7 +70,8 @@ export async function criarProspect(raw: unknown): Promise<Resultado> {
   await assertSession();
   const d = lerEdicao({ empresa: "", fato: "", ...(raw as object) });
   if ("erro" in d) return erro(d.erro);
-  await repo().createProspects([{ empresa: d.empresa!, fato: d.fato!, contato: d.contato ?? null, cargo: d.cargo ?? null, fonte: d.fonte || "Adicionada à mão", fonte_url: d.fonte_url ?? null, combina: d.combina ?? "", email: d.email ?? null, linkedin: d.linkedin ?? null, site: d.site ?? null, fato_em: null, nota: 50, status: "fila", qualificada: false, adiada_ate: null, ultimo_toque: null, retomadas: 0, motivo: null, lead_id: null, anterior: null, notas: [], icp: null }]);
+  const [criada] = await repo().createProspects([{ empresa: d.empresa!, fato: d.fato!, contato: d.contato ?? null, cargo: d.cargo ?? null, fonte: d.fonte || "Adicionada à mão", fonte_url: d.fonte_url ?? null, combina: d.combina ?? "", email: d.email ?? null, linkedin: d.linkedin ?? null, site: d.site ?? null, fato_em: null, nota: 50, status: "fila", qualificada: false, adiada_ate: null, ultimo_toque: null, retomadas: 0, motivo: null, lead_id: null, anterior: null, notas: [], icp: null }]);
+  if (criada) emitir("empresa.nova", empresaApi(criada));
   return ok();
 }
 
@@ -99,7 +105,9 @@ export async function virarLead(id: string): Promise<Resultado & { leadId?: stri
   try {
     const funil = lerFunil(await r.getSettings());
     const lead = await r.createLead({ name: p.contato ?? p.empresa, email: p.email, whatsapp: null, company: p.empresa, service: null, budget: null, message: `Motivo da conversa: a ${p.empresa} ${p.fato}. Fonte: ${p.fonte}.`, source: "prospeccao", stage: (funil.fases.find((f) => f.id === "contato") ?? funil.fases[0]).id, value: null, notes: null, lost_reason: null });
-    await r.updateProspect(id, { lead_id: lead.id });
+    const comLead = await r.updateProspect(id, { lead_id: lead.id });
+    emitir("lead.novo", leadApi(lead));
+    if (comLead) emitir("empresa.lead", empresaApi(comLead));
     await r.addActivity({ lead_id: lead.id, kind: "system", text: "Veio da prospecção, depois de responder à abordagem", author: null });
     ok();
     return { ok: true, leadId: lead.id };

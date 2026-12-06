@@ -4,8 +4,11 @@ import { repo, isDemo } from "@/lib/data";
 import { hashToken } from "@/lib/cofre";
 import { briefDaPesquisa, lerIcps, nomeDoIcp } from "@/lib/icp";
 import { FUSO_PADRAO, lerRotinas, relogio } from "@/lib/rotinas";
-import { CONFIG_VAZIA, filaDoDia, faltaNoPerfil, lerEdicao, STATUS_PROSPECT, type NovoProspect, type Prospect, type StatusProspect } from "@/lib/prospeccao";
+import { aplicarNoBanco } from "@/lib/acoes";
+import { CONFIG_VAZIA, filaDoDia, faltaNoPerfil, lerEdicao, STATUS_PROSPECT, type Acao, type NovoProspect, type Prospect, type StatusProspect } from "@/lib/prospeccao";
 import { CORE_VERSION as VERSION } from "@/lib/version";
+import { emitir } from "@/lib/webhooks";
+import { empresaApi } from "@/lib/integracoes";
 
 /**
  * Servidor MCP do Sem Planilhas (transporte HTTP, respostas em JSON). A IA da
@@ -39,13 +42,13 @@ async function contexto() {
 
 export const FERRAMENTAS: Record<string, Ferramenta> = {
   status: {
-    descricao: "Como está a base: cliente ideal preenchido, ICPs, empresas por etapa e a fila de hoje. Comece por aqui.",
+    descricao: "Como está a base do seu Sem Planilhas: cliente ideal preenchido, ICPs, empresas por etapa e a fila de hoje. Comece por aqui.",
     schema: obj({}),
     async rodar() {
       const { r, perfil, icps } = await contexto();
       const todos = await r.listProspects();
       const porEtapa = Object.fromEntries((Object.keys(STATUS_PROSPECT) as StatusProspect[]).map((s) => [STATUS_PROSPECT[s], todos.filter((p) => p.status === s).length]));
-      return { cliente_ideal: perfil && !faltaNoPerfil(perfil).length ? "preenchido" : "falta preencher em Meu negócio", icps: icps.map((i) => ({ id: i.id, nome: i.nome })), empresas: todos.length, por_etapa: porEtapa, fila_de_hoje: filaDoDia(todos, Date.now()).length };
+      return { modo: "app", cliente_ideal: perfil && !faltaNoPerfil(perfil).length ? "preenchido" : "falta preencher em Meu negócio", icps: icps.map((i) => ({ id: i.id, nome: i.nome })), empresas: todos.length, por_etapa: porEtapa, fila_de_hoje: filaDoDia(todos, Date.now()).length };
     },
   },
   brief_da_pesquisa: {
@@ -104,7 +107,17 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
         notas: [{ em: new Date().toISOString(), texto: "Trazida pela sua IA (MCP)", tipo: "acao" }], icp,
       };
       const [p] = await r.createProspects([novo]);
+      if (p) emitir("empresa.nova", empresaApi(p));
       return { ok: true, id: p?.id, na_fila: true };
+    },
+  },
+  marcar: {
+    descricao: "Registra o que a pessoa fez com uma empresa: abordei, qualificar (prioridade), adiar, descartar, respondeu, reenviei ou encerrar. Use quando ela contar, nunca por conta própria.",
+    schema: obj({ id: txt("id da empresa (veja fila_do_dia ou listar_empresas)"), acao: txt("abordei | qualificar | adiar | descartar | respondeu | reenviei | encerrar"), motivo: txt("Para descartar: Porte errado, Setor errado, Não é o momento, Já conheço ou Outro") }, ["id", "acao"]),
+    async rodar(a) {
+      const r = await aplicarNoBanco(String(a.id ?? ""), String(a.acao ?? "") as Acao, { motivo: typeof a.motivo === "string" ? a.motivo : null, origem: "sua IA" });
+      if (!r.ok) throw new Error(r.error);
+      return { ok: true, empresa: r.p.empresa, etapa: STATUS_PROSPECT[r.p.status] };
     },
   },
   concluir_rotina: {

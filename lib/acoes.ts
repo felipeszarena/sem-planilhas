@@ -1,6 +1,8 @@
 import "server-only";
 import { repo } from "@/lib/data";
 import { ACOES, aplicarAcao, type Acao, type NotaProspect, type Prospect } from "@/lib/prospeccao";
+import { emitir } from "@/lib/webhooks";
+import { empresaApi } from "@/lib/integracoes";
 
 export const TEXTO_ACAO: Record<Acao, string> = { abordei: "Abordou", qualificar: "Marcou como prioridade", adiar: "Adiou por um dia", descartar: "Descartou", respondeu: "Recebeu resposta", reenviei: "Retomou a conversa", encerrar: "Encerrou" };
 
@@ -15,5 +17,6 @@ export async function aplicarNoBanco(id: string, acao: Acao, opts: { motivo?: st
   const nota: NotaProspect = { em: new Date(agora).toISOString(), texto: `${TEXTO_ACAO[acao]}${acao === "descartar" ? `: ${patch.motivo}` : ""}${opts.origem ? ` (${opts.origem})` : ""}`, tipo: "acao" };
   patch.notas = [...(p.notas ?? []), nota].slice(-200);
   const atualizado = await r.updateProspect(id, patch, p.status);
+  if (atualizado && (acao === "abordei" || acao === "respondeu")) emitir(acao === "abordei" ? "empresa.abordada" : "empresa.respondeu", empresaApi(atualizado));
   return atualizado ? { ok: true, p: atualizado } : { ok: false, error: "Essa empresa já mudou de situação." };
 }

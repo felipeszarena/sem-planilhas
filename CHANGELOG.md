@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.0 — Integrações
+
+- **API v1 de leitura** (`/api/v1/empresas`, `leads`, `propostas`, `contratos`, `recebimentos`, `numeros`), com tokens criados em Conexões. Nunca expõe links públicos, CPF/CNPJ nem endereço de quem assinou.
+- **Webhooks de saída** assinados (HMAC-SHA256) para 8 eventos: empresa nova, abordada, respondeu, virou lead, lead novo, proposta aceita, contrato assinado e parcela paga.
+- **MCP:** ferramenta `marcar` e `status` dizendo o modo.
+- **npx 0.4.0:** `npx sem-planilhas instalar --mcp ENDEREÇO` liga a sua IA direto no app (padrão); a base local só com `--sem-app`.
+- Documentação em `docs/integracoes.md`.
+
 ## v1.2.1 — Rotinas: atrasadas e fuso
 
 - **Rotina da máquina atrasada:** cada pesquisa mostra como está hoje (agendada, aguardando, rodou às, atrasada). Sem sinal da sua IA até 2 horas depois do horário, aparece como atrasada e, com o alerta ligado, chega um aviso no canal (uma vez por dia).

@@ -27,8 +27,9 @@ npx sem-planilhas serve       # liga tudo
 Na pasta do seu projeto:
 
 ```bash
-npx sem-planilhas instalar                 # detecta Claude Code e/ou Codex
-npx sem-planilhas instalar --hyperresearch # + pesquisa profunda (Python 3.11+)
+npx sem-planilhas instalar --mcp "ENDEREÇO"       # liga a sua IA ao seu Sem Planilhas (Conexões)
+npx sem-planilhas instalar --sem-app              # sem o app: base local, só para testar
+npx sem-planilhas instalar --mcp "ENDEREÇO" --hyperresearch   # + pesquisa profunda (Python 3.11+)
 ```
 
 Isso instala a **skill** com a metodologia (cliente ideal em 8 perguntas, rubrica de fit, régua de mensagens, regra de prova) e liga o **MCP** `sem-planilhas`, que dá à sua IA acesso à base: `status`, `ler_config`, `salvar_config`, `fila_do_dia`, `listar_prospects`, `adicionar_prospect`, `marcar`, `salvar_dossie` e `ler_dossies`.

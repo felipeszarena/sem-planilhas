@@ -9,6 +9,8 @@ import { sugerirParcelas } from "@/lib/parcelas";
 import { sanitizarPipeline } from "@/lib/pipeline";
 import { destinoDoGatilho, faseDoLead, faseValida, lerFunil, nomeDaFase } from "@/lib/funil";
 import { siteUrl } from "@/lib/site-url";
+import { emitir } from "@/lib/webhooks";
+import { leadApi, recebimentoApi } from "@/lib/integracoes";
 import {
   contractTemplate,
   fillClauses,
@@ -118,6 +120,7 @@ export async function createLead(form: FormData): Promise<ActionResult> {
     lost_reason: null,
   });
   await log(lead.id, "system", "Lead cadastrado manualmente");
+  emitir("lead.novo", leadApi(lead));
   return done();
 }
 
@@ -185,6 +188,7 @@ export async function criarCliente(form: FormData): Promise<ActionResult & { id?
   if (!name) return { ok: false, error: "Nome é obrigatório" };
   const lead = await repo().createLead({ name, email: str(form.get("email"), 200), whatsapp: str(form.get("whatsapp"), 40), company: str(form.get("company"), 120), service: str(form.get("service"), 120), budget: null, message: null, source: "manual", stage: "ganho", value: money(form.get("value")), notes: str(form.get("notes"), 4000), lost_reason: null });
   await log(lead.id, "system", "Cliente cadastrado à mão");
+  emitir("lead.novo", leadApi(lead));
   return { ...done(), id: lead.id };
 }
 
@@ -630,7 +634,10 @@ export async function setReceivablePaid(id: string, paid: boolean): Promise<Acti
     status: paid ? "pago" : "pendente",
     paid_at: paid ? new Date().toISOString() : null,
   });
-  if (rec && paid) await log(rec.lead_id, "payment", `Recebido: ${rec.description} — ${brl.format(rec.amount)}`);
+  if (rec && paid) {
+    await log(rec.lead_id, "payment", `Recebido: ${rec.description} — ${brl.format(rec.amount)}`);
+    emitir("parcela.paga", recebimentoApi(rec));
+  }
   return done();
 }
 

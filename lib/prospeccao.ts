@@ -57,6 +57,8 @@ export interface ProspeccaoConfig {
   };
   /** Última vez que o agendador chamou /api/cron/rotinas. */
   agendador_em?: string | null;
+  /** API v1 e webhooks de saída (lib/integracoes). */
+  integracoes?: unknown;
   fuso?: string;
   /** Recortes do cliente ideal para pesquisas específicas (lib/icp). */
   icps?: Icp[];

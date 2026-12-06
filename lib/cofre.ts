@@ -7,8 +7,10 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
  * existe no servidor. O segredo nunca volta para o navegador.
  */
 function chave(): Buffer {
-  const base = process.env.APP_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base) throw new Error("Defina APP_SECRET para guardar a chave da IA.");
+  // Sem banco (modo demonstração) não há segredo de verdade guardado: chave fixa basta.
+  const demo = !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const base = process.env.APP_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || (demo ? "sem-planilhas-demo" : "");
+  if (!base) throw new Error("Defina APP_SECRET para guardar segredos (chave da IA, canais, webhooks).");
   return createHash("sha256").update(`sem-planilhas:${base}`).digest();
 }
 
