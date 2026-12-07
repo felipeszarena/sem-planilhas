@@ -1,7 +1,8 @@
 import "server-only";
 import { after } from "next/server";
 import { decifrar } from "@/lib/cofre";
-import { repo } from "@/lib/data";
+import { lookup } from "node:dns/promises";
+import { isDemo, repo } from "@/lib/data";
 import { assinarCorpo, lerIntegracoes, type Evento, type Webhook } from "@/lib/integracoes";
 import { CONFIG_VAZIA } from "@/lib/prospeccao";
 
@@ -11,8 +12,11 @@ import { CONFIG_VAZIA } from "@/lib/prospeccao";
  * Sem fila nem nova tentativa: o resultado do último envio fica em Conexões.
  */
 export async function enviarWebhook(w: Webhook, evento: Evento | "teste", dados: unknown): Promise<{ status: number | null; erro: string | null }> {
+  // No demo nada sai do servidor: o envio é simulado.
+  if (isDemo()) return { status: 200, erro: null };
   const corpo = JSON.stringify({ evento, em: new Date().toISOString(), dados });
   try {
+    if (!(await destinoPublico(w.url))) return { status: null, erro: "endereço aponta para rede interna" };
     const r = await fetch(w.url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "User-Agent": "Sem-Planilhas-Webhook/1", "X-Sem-Planilhas-Evento": evento, "X-Sem-Planilhas-Assinatura": assinarCorpo(decifrar(w.segredo), corpo) },
@@ -25,6 +29,17 @@ export async function enviarWebhook(w: Webhook, evento: Evento | "teste", dados:
     const m = (e as Error).message;
     const erro = /timeout|aborted/i.test(m) ? "não respondeu em 8 segundos" : /fetch failed|ENOTFOUND|ECONNREFUSED/i.test(m) ? "endereço inacessível" : m.slice(0, 160);
     return { status: null, erro };
+  }
+}
+
+const IP_INTERNO = /^(127\.|10\.|192\.168\.|169\.254\.|0\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|172\.(1[6-9]|2\d|3[01])\.|::1$|::$|f[cd]|fe[89ab]|::ffff:(127|10|192\.168|169\.254|0)\.)/i;
+/** O nome resolve só para endereços públicos? Barra nomes que apontam para a rede interna. */
+async function destinoPublico(url: string): Promise<boolean> {
+  try {
+    const ips = await lookup(new URL(url).hostname, { all: true });
+    return ips.length > 0 && ips.every((x) => !IP_INTERNO.test(x.address));
+  } catch {
+    return false;
   }
 }
 
