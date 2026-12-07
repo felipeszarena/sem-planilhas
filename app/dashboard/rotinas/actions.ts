@@ -23,8 +23,11 @@ async function gravar(patch: Partial<ProspeccaoConfig>) {
 
 export async function salvarRotinas(raw: unknown): Promise<Res> {
   await assertSession();
-  const rotinas = lerRotinas(raw);
   const c = await cfg();
+  // Rotina nova (ou com outra hora) ganha a data de criação; as que não mudaram mantêm a sua.
+  const antes = new Map(lerRotinas(c.rotinas).map((r) => [r.id, r]));
+  const agora = new Date().toISOString();
+  const rotinas = lerRotinas(raw).map((r) => { const a = antes.get(r.id); return { ...r, criada_em: a && a.hora === r.hora ? (a.criada_em ?? r.criada_em) : agora }; });
   if (rotinas.some((r) => r.ativa && r.executor === "api") && !c.api) return { ok: false, error: "Rotinas pela chave de API precisam da chave ligada em Conexões." };
   await gravar({ rotinas, automatica: false });
   return { ok: true };

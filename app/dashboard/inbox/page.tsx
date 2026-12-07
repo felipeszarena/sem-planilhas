@@ -16,7 +16,7 @@ export default async function Pagina() {
   const nome = (id: string | null) => leads.find((l) => l.id === id)?.name ?? "Cliente";
   const avisos: Aviso[] = [
     ...(!prospeccao?.perfil ? [{ id: "perfil", titulo: "Conte sobre o seu negócio", texto: "Sem isso, a pesquisa não sabe quem procurar.", href: "/comecar", acao: "Começar" }] : []),
-    ...(prospeccao?.perfil && !prospeccao.ia ? [{ id: "ia", titulo: "Conecte a sua IA", texto: "É ela que faz a pesquisa do dia.", href: "/dashboard/conexoes", acao: "Conectar" }] : []),
+    ...(prospeccao?.perfil && !prospeccao.ia && !prospeccao.api && !prospeccao.mcp ? [{ id: "ia", titulo: "Conecte a sua IA", texto: "É ela que faz a pesquisa do dia.", href: "/dashboard/conexoes", acao: "Conectar" }] : []),
     ...leads.filter((l) => l.stage === entrada).map((l) => ({ id: `l${l.id}`, titulo: `${l.name} ${l.source === "formulario" ? "chegou pelo formulário" : "é um lead novo"}`, texto: l.message ?? l.company ?? "", href: `/dashboard/leads?lead=${l.id}`, acao: "Abrir lead" })),
     ...propostas.filter((p) => p.status === "sent" && p.viewed_at).map((p) => ({ id: `p${p.id}`, titulo: `${nome(p.lead_id)} abriu a proposta`, texto: `${p.title}. Vista ${p.view_count} ${p.view_count === 1 ? "vez" : "vezes"}.`, href: `/dashboard/proposals/${p.id}`, acao: "Ver proposta" })),
     ...parcelas.filter((p) => p.status === "pendente" && receivableOverdue(p, now)).map((p) => ({ id: `r${p.id}`, titulo: `Parcela vencida: ${brl.format(p.amount)}`, texto: p.description, href: "/dashboard/receivables", acao: "Ver parcela" })),

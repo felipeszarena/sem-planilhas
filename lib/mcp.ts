@@ -40,6 +40,14 @@ async function contexto() {
   return { r, perfil: prospeccao?.perfil ?? null, icps: lerIcps(prospeccao?.icps) };
 }
 
+/** Acha o ICP pelo id ou pelo nome (a IA costuma mandar o nome). null = geral; undefined = não existe. */
+const semAcento = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function acharIcp<T extends { id: string; nome: string }>(icps: T[], v: unknown): T | null | undefined {
+  if (v == null || v === "" || v === "geral") return null;
+  const n = semAcento(String(v));
+  return icps.find((i) => i.id === v || semAcento(i.nome) === n || i.id === n.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+}
+
 export const FERRAMENTAS: Record<string, Ferramenta> = {
   status: {
     descricao: "Como está a base do seu Sem Planilhas: cliente ideal preenchido, ICPs, empresas por etapa e a fila de hoje. Comece por aqui.",
@@ -57,8 +65,8 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
     async rodar(a) {
       const { perfil, icps } = await contexto();
       if (!perfil || faltaNoPerfil(perfil).length) throw new Error("O cliente ideal ainda não foi preenchido em Meu negócio.");
-      const icp = a.icp ? icps.find((i) => i.id === a.icp) : null;
-      if (a.icp && !icp) throw new Error(`ICP "${String(a.icp)}" não existe. Disponíveis: ${icps.map((i) => i.id).join(", ") || "nenhum"}.`);
+      const icp = acharIcp(icps, a.icp);
+      if (icp === undefined) throw new Error(`ICP "${String(a.icp)}" não existe. Disponíveis: ${icps.map((i) => i.id).join(", ") || "nenhum"}.`);
       return { icp: icp?.id ?? "geral", brief: briefDaPesquisa(perfil, icp ?? null), depois: "Para cada empresa com fato recente e link da fonte, chame adicionar_empresa com o mesmo icp." };
     },
   },
@@ -69,7 +77,7 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
       const { r, icps } = await contexto();
       const q = typeof a.busca === "string" ? a.busca.toLowerCase() : "";
       return (await r.listProspects())
-        .filter((p) => (!a.etapa || p.status === a.etapa) && (!a.icp || (a.icp === "geral" ? !p.icp : p.icp === a.icp)) && (!q || `${p.empresa} ${p.contato ?? ""} ${p.fato}`.toLowerCase().includes(q)))
+        .filter((p) => (!a.etapa || p.status === a.etapa) && (!a.icp || (a.icp === "geral" ? !p.icp : p.icp === (acharIcp(icps, a.icp)?.id ?? a.icp))) && (!q || `${p.empresa} ${p.contato ?? ""} ${p.fato}`.toLowerCase().includes(q)))
         .slice(0, Math.min(200, Number(a.limite) || 50))
         .map((p) => resumo(p, icps));
     },
@@ -92,8 +100,9 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
     async rodar(a) {
       const { r, icps } = await contexto();
       if (!/^https:\/\/\S+$/.test(String(a.link ?? ""))) throw new Error("Sem link https da fonte, a empresa não entra (regra de prova).");
-      const icp = a.icp && a.icp !== "geral" ? String(a.icp) : null;
-      if (icp && !icps.some((i) => i.id === icp)) throw new Error(`ICP "${icp}" não existe.`);
+      const achado = acharIcp(icps, a.icp);
+      if (achado === undefined) throw new Error(`ICP "${String(a.icp)}" não existe. Disponíveis: ${icps.map((i) => `${i.id} (${i.nome})`).join(", ") || "nenhum"}.`);
+      const icp = achado?.id ?? null;
       const d = lerEdicao({ empresa: a.empresa, fato: String(a.fato ?? "").replace(/\.$/, ""), fonte_url: a.link, contato: a.contato, cargo: a.cargo, combina: a.combina, linkedin: a.linkedin, site: a.site });
       if ("erro" in d) throw new Error(d.erro);
       const nome = d.empresa!.toLowerCase();

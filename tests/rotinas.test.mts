@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cartao, lerAlerta, lerRotinas, planoDoAlerta, registrarEnvio, relogio, rotinasDevidas } from "../lib/rotinas.ts";
+import { atrasadasParaAvisar, cartao, lerAlerta, lerRotinas, planoDoAlerta, registrarEnvio, relogio, rotinasDevidas, situacaoDaRotina } from "../lib/rotinas.ts";
 import type { Prospect } from "../lib/prospeccao.ts";
 
 // Quinta, 03/12/2026 às 10h de Brasília = 13h UTC.
@@ -89,4 +89,13 @@ test("situacaoDaRotina: respeita o fuso", async () => {
   assert.equal(situacaoDaRotina(maq, {}, {}, t, "Europe/Lisbon").tipo, "atrasada");
   assert.equal(fusoValido("Europe/Lisbon"), true);
   assert.equal(fusoValido("Marte/Base"), false);
+});
+
+test("rotina da máquina criada hoje depois da hora não aparece como atrasada", () => {
+  const agora = Date.parse("2026-12-07T16:00:00Z"); // 13h em São Paulo, segunda
+  const base = { id: "r1", icp: "geral", dias: [1, 2, 3, 4, 5], hora: 6, quantas: 10, executor: "maquina" as const, ativa: true };
+  assert.equal(situacaoDaRotina({ ...base, criada_em: "2026-12-07T15:30:00Z" }, {}, {}, agora).tipo, "amanha");
+  assert.equal(situacaoDaRotina({ ...base, criada_em: "2026-12-06T12:00:00Z" }, {}, {}, agora).tipo, "atrasada");
+  assert.equal(situacaoDaRotina(base, {}, {}, agora).tipo, "atrasada");
+  assert.equal(atrasadasParaAvisar([{ ...base, criada_em: "2026-12-07T15:30:00Z" }], {}, agora).length, 0);
 });

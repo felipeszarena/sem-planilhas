@@ -17,6 +17,8 @@ export interface RotinaPesquisa {
   quantas: number;
   executor: Executor;
   ativa: boolean;
+  /** Quando a rotina foi criada (ISO). Criada depois da hora de hoje, só conta a partir de amanhã. */
+  criada_em?: string;
 }
 
 export interface AlertaConfig {
@@ -61,6 +63,7 @@ export function lerRotinas(raw: unknown): RotinaPesquisa[] {
       quantas: int(r.quantas, 1, 50, 20),
       executor: r.executor === "maquina" ? "maquina" : "api",
       ativa: r.ativa !== false,
+      ...(typeof r.criada_em === "string" && !Number.isNaN(Date.parse(r.criada_em)) ? { criada_em: r.criada_em } : {}),
     } satisfies RotinaPesquisa];
   }).slice(0, MAX_ROTINAS);
 }
@@ -105,7 +108,8 @@ export type SituacaoRotina =
   | { tipo: "agendada"; hora: number }
   | { tipo: "aguardando"; ate: number }
   | { tipo: "rodou"; em: string | null }
-  | { tipo: "atrasada"; desde: number };
+  | { tipo: "atrasada"; desde: number }
+  | { tipo: "amanha"; hora: number };
 
 /**
  * Como está a rotina hoje. Para as da máquina, o sinal é o concluir_rotina da
@@ -118,6 +122,11 @@ export function situacaoDaRotina(r: RotinaPesquisa, rodadas: Record<string, stri
   if (rodadas[r.id] === data) return { tipo: "rodou", em: rodouEm[r.id] ?? null };
   if (!r.dias.includes(dia)) return { tipo: "hoje-nao" };
   if (hora < r.hora) return { tipo: "agendada", hora: r.hora };
+  // Criada hoje depois da hora marcada: hoje não havia o que rodar, começa amanhã.
+  if (r.criada_em) {
+    const c = relogio(Date.parse(r.criada_em), fuso);
+    if (c.data === data && c.hora >= r.hora && r.executor === "maquina") return { tipo: "amanha", hora: r.hora };
+  }
   if (r.executor === "maquina" && hora >= r.hora + ESPERA_MAQUINA_H) return { tipo: "atrasada", desde: r.hora };
   return { tipo: "aguardando", ate: r.executor === "maquina" ? Math.min(23, r.hora + ESPERA_MAQUINA_H) : r.hora };
 }

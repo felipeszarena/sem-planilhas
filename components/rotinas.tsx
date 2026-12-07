@@ -58,6 +58,7 @@ function Situacao({ s, executor, fuso }: { s: SituacaoRotina | undefined; execut
     s.tipo === "atrasada" ? ["text-destructive", `Atrasada: a pesquisa das ${s.desde}h não deu sinal. Confira se o computador estava ligado e se a IA está logada.`] :
     s.tipo === "aguardando" ? ["text-muted-foreground", executor === "maquina" ? `Aguardando o sinal da sua IA até as ${s.ate}h.` : "Roda no próximo tique do agendador."] :
     s.tipo === "agendada" ? ["text-muted-foreground", `Hoje às ${s.hora}h.`] :
+    s.tipo === "amanha" ? ["text-muted-foreground", `Começa amanhã às ${s.hora}h.`] :
     s.tipo === "hoje-nao" ? ["text-muted-foreground", "Hoje não é dia desta pesquisa."] :
     ["text-muted-foreground", "Pausada."];
   return <p role="status" className={cn("text-xs", cor)}>{texto}</p>;
