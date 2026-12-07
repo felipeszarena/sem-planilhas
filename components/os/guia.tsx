@@ -84,7 +84,7 @@ export function Guia() {
 
   return (
     <>
-      <button type="button" data-tour="guia" onClick={() => setAberto(true)} aria-label="Guia de uso e atalhos" title="Guia de uso e atalhos (?)" className="flex h-8 items-center gap-1.5 rounded-lg border border-border/60 px-2.5 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground"><CircleHelp className="size-3.5" aria-hidden /><span className="max-sm:sr-only">Guia</span></button>
+      <button type="button" data-tour="guia" onClick={() => setAberto(true)} aria-label="Guia de uso e atalhos" title="Guia de uso e atalhos (?)" className="flex h-9 min-w-9 justify-center sm:h-8 items-center gap-1.5 rounded-lg border border-border/60 px-2.5 text-xs text-muted-foreground transition-colors hover:border-border hover:text-foreground"><CircleHelp className="size-3.5" aria-hidden /><span className="max-sm:sr-only">Guia</span></button>
       <Sheet open={aberto} onOpenChange={setAberto}>
         <SheetContent className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
           <SheetHeader className="border-b border-border/60 px-6 py-5"><SheetTitle className="text-lg">Guia de uso</SheetTitle><SheetDescription>O que não está à vista, e os atalhos.</SheetDescription></SheetHeader>

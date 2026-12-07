@@ -50,7 +50,7 @@ export function IntakeForm({ services, studioName }: { services: string[]; studi
 
   const chip = (active: boolean) =>
     cn(
-      "rounded-full border px-3 py-1.5 text-xs transition-colors",
+      "min-h-9 rounded-full border px-3 py-1.5 text-xs transition-colors",
       active
         ? "border-foreground bg-foreground text-background"
         : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground"

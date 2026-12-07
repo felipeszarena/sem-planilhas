@@ -74,7 +74,7 @@ export default async function ProposalsPage() {
         <EmptyState title="Nenhuma proposta ainda" hint="Crie a primeira a partir de um modelo — ou direto da ficha de um lead no funil." />
       ) : (
         <Panel>
-          <div className="hidden grid-cols-[1fr_140px_120px_110px_100px] gap-3 border-b border-border/60 px-4 py-2.5 md:grid">
+          <div className="hidden grid-cols-[minmax(0,1fr)_140px_120px_110px_100px] gap-3 border-b border-border/60 px-4 py-2.5 lg:grid">
             {["Proposta", "Status", "Valor", "Visualizações", "Criada"].map((h) => (
               <span key={h} className="label-micro">
                 {h}
@@ -89,7 +89,7 @@ export default async function ProposalsPage() {
                 <li key={p.id}>
                   <Link
                     href={`/dashboard/proposals/${p.id}`}
-                    className="grid gap-1 px-4 py-3 transition-colors hover:bg-secondary/40 md:grid-cols-[1fr_140px_120px_110px_100px] md:items-center md:gap-3"
+                    className="grid gap-1 px-4 py-3 transition-colors hover:bg-secondary/40 lg:grid-cols-[minmax(0,1fr)_140px_120px_110px_100px] lg:items-center lg:gap-3"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{p.title}</p>

@@ -43,9 +43,9 @@ const buttonVariants = cva(
       // default = 36px control height, compact = 28px for dense surfaces.
       size: {
         default: "h-9 px-4 text-[13px] gap-1.5",
-        compact: "h-7 px-3 text-[12px] gap-1",
+        compact: "h-9 sm:h-7 px-3 text-[12px] gap-1",
         icon: "h-9 w-9 p-0 [&_svg]:h-4 [&_svg]:w-4",
-        "icon-compact": "h-7 w-7 p-0 [&_svg]:h-3.5 [&_svg]:w-3.5",
+        "icon-compact": "h-9 w-9 sm:h-7 sm:w-7 p-0 [&_svg]:h-3.5 [&_svg]:w-3.5",
       },
       iconLeft: { true: "" },
       iconRight: { true: "" },

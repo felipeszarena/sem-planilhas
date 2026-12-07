@@ -177,7 +177,7 @@ export function DashboardShell({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex h-7 shrink-0 items-center rounded-full border px-3 text-xs transition-colors",
+                    "flex h-9 sm:h-7 shrink-0 items-center rounded-full border px-3 text-xs transition-colors",
                     active
                       ? "border-foreground bg-foreground text-background"
                       : "border-border/60 text-muted-foreground"

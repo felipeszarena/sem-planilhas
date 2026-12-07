@@ -235,7 +235,7 @@ export function ProposalView({
                         <button
                           type="button"
                           onClick={() => toggleRemoved(i)}
-                          className="mt-2 inline-flex items-center gap-1 font-mono text-[10px] tracking-wider text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+                          className="mt-2 inline-flex min-h-9 items-center gap-1 font-mono text-[10px] tracking-wider text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
                         >
                           {isRemoved ? (
                             <>

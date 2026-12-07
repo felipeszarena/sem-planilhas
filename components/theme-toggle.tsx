@@ -53,7 +53,7 @@ export function ThemeToggle({
         aria-expanded={open}
         aria-label="Tema"
         title="Tema"
-        className="flex items-center gap-1.5 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        className="flex items-center justify-center gap-1.5 rounded-full p-1.5 max-sm:size-9 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
       >
         <CurrentIcon className="h-3.5 w-3.5" />
       </button>

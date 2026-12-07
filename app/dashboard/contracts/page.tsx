@@ -78,7 +78,7 @@ export default async function ContractsPage() {
         <EmptyState title="Nenhum contrato ainda" hint="Contratos nascem de uma proposta aceita ou direto daqui." />
       ) : (
         <Panel>
-          <div className="hidden grid-cols-[1fr_170px_120px_110px] gap-3 border-b border-border/60 px-4 py-2.5 md:grid">
+          <div className="hidden grid-cols-[minmax(0,1fr)_170px_120px_110px] gap-3 border-b border-border/60 px-4 py-2.5 lg:grid">
             {["Contrato", "Status", "Valor", "Parcelas"].map((h) => (
               <span key={h} className="label-micro">
                 {h}
@@ -93,7 +93,7 @@ export default async function ContractsPage() {
                 <li key={c.id}>
                   <Link
                     href={`/dashboard/contracts/${c.id}`}
-                    className="grid gap-1 px-4 py-3 transition-colors hover:bg-secondary/40 md:grid-cols-[1fr_170px_120px_110px] md:items-center md:gap-3"
+                    className="grid gap-1 px-4 py-3 transition-colors hover:bg-secondary/40 lg:grid-cols-[minmax(0,1fr)_170px_120px_110px] lg:items-center lg:gap-3"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{c.title}</p>

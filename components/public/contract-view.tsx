@@ -264,7 +264,7 @@ export function ContractView({
                     onClick={() => setDocType(type)}
                     aria-pressed={docType === type}
                     className={cn(
-                      "rounded-full border px-3 py-1 text-xs transition-colors",
+                      "min-h-9 rounded-full border px-3 py-1 text-xs transition-colors",
                       docType === type
                         ? "border-foreground bg-foreground text-background"
                         : "border-border/60 text-muted-foreground hover:text-foreground"
