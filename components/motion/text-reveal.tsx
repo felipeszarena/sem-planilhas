@@ -47,10 +47,10 @@ export function TextReveal({
   return (
     <MotionTag
       className={cn("text-balance", className)}
-      initial={reduced ? false : "hidden"}
+      initial="hidden"
       whileInView="visible"
       viewport={{ once, margin: "0px 0px -10% 0px" }}
-      transition={{ staggerChildren: stagger, delayChildren: delay }}
+      transition={reduced ? { staggerChildren: 0, delayChildren: 0 } : { staggerChildren: stagger, delayChildren: delay }}
       aria-label={text}
     >
       {units.map((unit, i) => (
@@ -69,7 +69,7 @@ export function TextReveal({
                 visible: {
                   y: 0,
                   filter: "blur(0px)",
-                  transition: { duration, ease: EASE },
+                  transition: reduced ? { duration: 0 } : { duration, ease: EASE },
                 },
               }}
             >

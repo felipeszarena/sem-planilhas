@@ -21,10 +21,12 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={reduced ? false : { opacity: 0, y }}
+      initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ duration: 0.9, delay, ease: EASE }}
+      // Mesmo estado inicial no servidor e no navegador (evita erro de hidratação);
+      // com "reduzir movimento", só aparece sem animar.
+      transition={reduced ? { duration: 0 } : { duration: 0.9, delay, ease: EASE }}
     >
       {children}
     </motion.div>
@@ -45,10 +47,10 @@ export function RevealStagger({
   return (
     <motion.div
       className={className}
-      initial={reduced ? false : "hidden"}
+      initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ staggerChildren: stagger }}
+      transition={reduced ? { staggerChildren: 0, duration: 0 } : { staggerChildren: stagger }}
     >
       {children}
     </motion.div>
@@ -64,6 +66,7 @@ export function RevealItem({
   className?: string;
   y?: number;
 }) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
       className={className}
@@ -72,7 +75,7 @@ export function RevealItem({
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: 0.9, ease: EASE },
+          transition: reduced ? { duration: 0 } : { duration: 0.9, ease: EASE },
         },
       }}
     >
@@ -104,10 +107,10 @@ export function ConvergeStagger({
   return (
     <motion.div
       className={className}
-      initial={reduced ? false : "hidden"}
+      initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      transition={{ staggerChildren: stagger }}
+      transition={reduced ? { staggerChildren: 0, duration: 0 } : { staggerChildren: stagger }}
     >
       {children}
     </motion.div>
@@ -126,6 +129,7 @@ export function ConvergeItem({
   scale?: number;
   y?: number;
 }) {
+  const reduced = useReducedMotion();
   return (
     <motion.div
       className={className}
@@ -135,7 +139,7 @@ export function ConvergeItem({
           opacity: 1,
           scale: 1,
           y: 0,
-          transition: { duration: 0.8, ease: EASE },
+          transition: reduced ? { duration: 0 } : { duration: 0.8, ease: EASE },
         },
       }}
     >
