@@ -33,7 +33,8 @@ export async function tokenValido(token: string): Promise<boolean> {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const resumo = (p: Prospect, icps: ReturnType<typeof lerIcps>) => ({ id: p.id, empresa: p.empresa, contato: p.contato, cargo: p.cargo, etapa: STATUS_PROSPECT[p.status], fato: p.fato, link: p.fonte_url, nota: p.nota, icp: nomeDoIcp(icps, p.icp) ?? "geral" });
+const curto = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+const resumo = (p: Prospect, icps: ReturnType<typeof lerIcps>) => ({ id: p.id, empresa: p.empresa, contato: p.contato, cargo: p.cargo, etapa: STATUS_PROSPECT[p.status], fato: p.fato, link: p.fonte_url, nota: p.nota, icp: nomeDoIcp(icps, p.icp) ?? "geral", resumo_da_fonte: p.resumo ?? null, pergunta: p.pergunta ?? null, segunda_pergunta: p.segunda_pergunta ?? null });
 
 async function contexto() {
   const r = repo();
@@ -97,6 +98,9 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
       icp: txt("id do ICP da pesquisa (vazio = geral)"),
       linkedin: txt("URL do LinkedIn do contato"),
       site: txt("Site da empresa"),
+      resumo: txt("O que a fonte diz sobre a empresa, em 2 ou 3 frases, sem deduzir ordem, causa ou mudança"),
+      pergunta: txt("UMA pergunta aberta para a primeira mensagem, sobre a experiência da pessoa com o fato. Sem valores, investidor ou 'X ou Y?' que trate uma escolha como defeito, sem citar o que se vende"),
+      segunda_pergunta: txt("Próxima pergunta, no mesmo assunto, para usar se a pessoa responder"),
     }, ["empresa", "fato", "link"]),
     async rodar(a) {
       const { r, icps } = await contexto();
@@ -116,10 +120,27 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
         nota: Math.max(0, Math.min(100, Math.round(Number(a.nota) || 50))), status: "fila", qualificada: false, adiada_ate: null, ultimo_toque: null,
         retomadas: 0, motivo: null, lead_id: null, anterior: null, email: null, linkedin: d.linkedin ?? null, site: d.site ?? null,
         notas: [{ em: new Date().toISOString(), texto: "Trazida pela sua IA (MCP)", tipo: "acao" }], icp,
+        resumo: curto(a.resumo, 600), pergunta: curto(a.pergunta, 300), segunda_pergunta: curto(a.segunda_pergunta, 300),
       };
       const [p] = await r.createProspects([novo]);
       if (p) emitir("empresa.nova", empresaApi(p));
       return { ok: true, id: p?.id, na_fila: true };
+    },
+  },
+  completar_conversa: {
+    descricao: "Completa uma empresa que já está na base com o resumo da fonte, a pergunta da primeira mensagem e a segunda pergunta. Leia a fonte (o link) antes de escrever.",
+    schema: obj({
+      id: txt("id da empresa (veja listar_empresas)"),
+      resumo: txt("O que a fonte diz sobre a empresa, em 2 ou 3 frases, sem deduzir ordem, causa ou mudança"),
+      pergunta: txt("UMA pergunta aberta para a primeira mensagem, sobre a experiência da pessoa com o fato"),
+      segunda_pergunta: txt("Próxima pergunta, no mesmo assunto, para usar se a pessoa responder"),
+    }, ["id"]),
+    async rodar(a) {
+      const { r } = await contexto();
+      const patch = Object.fromEntries((["resumo", "pergunta", "segunda_pergunta"] as const).map((k) => [k, curto(a[k], k === "resumo" ? 600 : 300)]).filter(([, v]) => v));
+      if (!Object.keys(patch).length) throw new Error("Mande ao menos um: resumo, pergunta ou segunda_pergunta.");
+      const p = await r.updateProspect(String(a.id ?? ""), patch);
+      return p ? { ok: true, id: p.id } : { ok: false, motivo: "Empresa não encontrada." };
     },
   },
   marcar: {

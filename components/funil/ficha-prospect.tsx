@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Briefcase, Building2, Copy, Gauge, Globe, Layers, Link2, Mail, Newspaper, Target, UserRound } from "lucide-react";
+import { Briefcase, Building2, Copy, Gauge, Globe, Layers, Link2, Mail, MessageCircleQuestion, Newspaper, Target, UserRound } from "lucide-react";
 import { FichaLayout } from "@/components/funil/ficha-lead";
 import { SelectNative } from "@/components/dashboard/ui";
 import { CampoInline, LinhaDetalhe, Tile, urlCurta } from "@/components/os/campos";
@@ -53,7 +53,18 @@ export function FichaProspect({ p, nomes, abertura, ocupado, nav, onStatus, onPa
         <div className="border-t border-border/60 pt-5"><Button type="button" variant="ghost" size="sm" onClick={onExcluir} className="text-danger-text">Excluir empresa</Button></div>
       </>}>
       <section><h3 className="mb-2 text-sm font-medium">Por que agora</h3><p className="max-w-prose text-sm leading-relaxed">A empresa {p.fato}.</p><div className="mt-2"><CampoInline icone={Target} label="Motivo" value={p.fato} onSave={(v) => v && onPatch({ fato: v })} /><CampoInline icone={Target} label="Combina" value={p.combina} onSave={campo("combina")} /></div></section>
-      <section><h3 className="mb-2 text-sm font-medium">Mensagem para começar</h3><div className="rounded-xl bg-secondary/60 p-4 text-sm leading-relaxed"><p className="select-text">{texto}</p><Button type="button" size="sm" variant="secondary" leadingIcon={Copy} className="mt-3" onClick={() => copiar(texto, "Mensagem copiada.")}>Copiar</Button></div></section>
+      <section>
+        <h3 className="mb-2 text-sm font-medium">O que a fonte diz</h3>
+        {p.resumo ? <p className="max-w-prose text-sm leading-relaxed">{p.resumo}</p> : <p className="text-sm text-muted-foreground">Sem resumo ainda. A pesquisa escreve um, ou peça à sua IA (MCP: completar_conversa).</p>}
+        <p className="mt-1 text-xs text-muted-foreground">Leia antes de escrever: não deduza ordem, causa nem mudança que a fonte não diga. O que a pessoa contar vale mais e vai nas notas.</p>
+        <div className="mt-2"><CampoInline icone={Newspaper} label="Resumo" value={p.resumo ?? null} onSave={campo("resumo")} /></div>
+      </section>
+      <section><h3 className="mb-2 text-sm font-medium">Mensagem para começar</h3><div className="rounded-xl bg-secondary/60 p-4 text-sm leading-relaxed"><p className="select-text">{texto}</p><Button type="button" size="sm" variant="secondary" leadingIcon={Copy} className="mt-3" onClick={() => copiar(texto, "Mensagem copiada.")}>Copiar</Button></div><div className="mt-2"><CampoInline icone={MessageCircleQuestion} label="Pergunta" value={p.pergunta ?? null} placeholder="Uma pergunta só, para essa pessoa" onSave={campo("pergunta")} /></div></section>
+      <section>
+        <h3 className="mb-2 text-sm font-medium">Se a pessoa responder</h3>
+        {p.segunda_pergunta ? <div className="rounded-xl bg-secondary/60 p-4 text-sm leading-relaxed"><p className="select-text">{p.segunda_pergunta}</p><Button type="button" size="sm" variant="secondary" leadingIcon={Copy} className="mt-3" onClick={() => copiar(p.segunda_pergunta!, "Pergunta copiada.")}>Copiar</Button></div> : <p className="text-sm text-muted-foreground">Responda ao que ela disse e faça uma segunda pergunta, no mesmo assunto. Escreva aqui para ter pronta.</p>}
+        <div className="mt-2"><CampoInline icone={MessageCircleQuestion} label="Segunda pergunta" value={p.segunda_pergunta ?? null} onSave={campo("segunda_pergunta")} /></div>
+      </section>
       {p.motivo && <section><h3 className="mb-1 text-sm font-medium">{nomes.encerrada}</h3><p className="text-sm text-muted-foreground">{p.motivo}</p></section>}
     </FichaLayout>
   );

@@ -81,14 +81,17 @@ Para cada uma devolva:
 - link: o link EXATO da matéria
 - combina: por que combina, em uma frase curta
 - nota: de 0 a 100, quanto combina
+- resumo: o que a matéria diz sobre a empresa, em 2 ou 3 frases. Só o que está escrito: não deduza ordem, causa nem mudança de cidade
+- pergunta: UMA pergunta aberta para a primeira mensagem, sobre a experiência da pessoa com esse fato, que só faça sentido para ela. Sem citar valores, faturamento ou investidores (a não ser que a matéria diga que está captando), sem "X ou Y?" que trate uma escolha como defeito e sem falar do que você vende
+- segunda_pergunta: a próxima pergunta, no mesmo assunto, para usar se a pessoa responder
 No máximo ${max}. Se nenhuma combinar, devolva a lista vazia.
-Responda só com JSON: {"empresas": [{"empresa": "", "contato": "", "cargo": "", "fato": "", "link": "", "combina": "", "nota": 0}]}
+Responda só com JSON: {"empresas": [{"empresa": "", "contato": "", "cargo": "", "fato": "", "link": "", "combina": "", "nota": 0, "resumo": "", "pergunta": "", "segunda_pergunta": ""}]}
 
 Matérias:
 ${lista.map((m, i) => `${i + 1}. ${m.titulo} — ${m.fonte} — ${m.link}${m.resumo ? ` — ${m.resumo}` : ""}`).join("\n")}`;
 }
 
-type Achado = { empresa?: unknown; contato?: unknown; cargo?: unknown; fato?: unknown; link?: unknown; combina?: unknown; nota?: unknown };
+type Achado = { empresa?: unknown; contato?: unknown; cargo?: unknown; fato?: unknown; link?: unknown; combina?: unknown; nota?: unknown; resumo?: unknown; pergunta?: unknown; segunda_pergunta?: unknown };
 const s = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** Resposta da IA → empresas novas, só as que apontam para uma matéria lida e não estão na base. `existentes` = chaves de identidade (lib/identidade.ts). */
@@ -111,6 +114,7 @@ export function lerAchados(texto: string, materias: Materia[], existentes: Set<s
       nota: Math.max(0, Math.min(100, Math.round(Number(a.nota) || 50))),
       status: "fila", qualificada: false, adiada_ate: null, ultimo_toque: null, retomadas: 0, motivo: null, lead_id: null, anterior: null,
       email: null, linkedin: null, site: null, notas: [{ em: new Date(agora).toISOString(), texto: `Trazida pela pesquisa${icp ? " do ICP" : " geral"}: ${m.titulo}`, tipo: "acao" }], icp,
+      resumo: s(a.resumo, 600) || null, pergunta: s(a.pergunta, 300) || null, segunda_pergunta: s(a.segunda_pergunta, 300) || null,
     });
   }
   return out;

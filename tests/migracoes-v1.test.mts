@@ -68,7 +68,7 @@ test("0002/0003/0004 rodam duas vezes (idempotentes) e criam o schema", async (t
   assert.equal(rls.relrowsecurity, true);
 
   const versoes = (await sql`select version from schema_migrations order by version`).map((r) => r.version);
-  assert.deepEqual(versoes, ["0001_init", "0002_comercial", "0003_prospeccao", "0004_funil", "0005_icps"]);
+  assert.deepEqual(versoes, ["0001_init", "0002_comercial", "0003_prospeccao", "0004_funil", "0005_icps", "0006_conversa"]);
 
   // 0004: fases livres, pós-venda, funil e notas
   await sql`insert into leads (name, stage) values ('fase livre', 'consultiva-3')`;
@@ -128,7 +128,7 @@ test("migrate: subpasta de módulo roda depois dos arquivos da raiz", async (t) 
     assert.equal(r.code, 0, r.out);
     const ordem = [...r.out.matchAll(/✓ (\S+)/g)].map((m) => m[1]);
     assert.deepEqual(ordem, [
-      "0001_init.sql", "0002_comercial.sql", "0003_prospeccao.sql", "0004_funil.sql", "0005_icps.sql",
+      "0001_init.sql", "0002_comercial.sql", "0003_prospeccao.sql", "0004_funil.sql", "0005_icps.sql", "0006_conversa.sql",
       path.join("aaa-modulo", "0001_modulo.sql"), path.join("aaa-modulo", "0002_modulo.sql"),
       path.join("zzz-outro", "0001_outro.sql"),
     ]);

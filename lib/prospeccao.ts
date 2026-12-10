@@ -99,6 +99,12 @@ export interface Prospect {
   notas: NotaProspect[];
   /** ICP da pesquisa que trouxe a empresa (null = pesquisa geral ou à mão). */
   icp: string | null;
+  /** Pergunta da primeira mensagem, escrita para aquela pessoa (entra depois do fato). */
+  pergunta?: string | null;
+  /** Próxima pergunta, para usar se a pessoa responder. */
+  segunda_pergunta?: string | null;
+  /** O que a fonte diz, em 2 ou 3 frases, sem deduzir ordem, causa ou mudança. */
+  resumo?: string | null;
 }
 export interface NotaProspect { em: string; texto: string; tipo: "nota" | "acao" }
 export type EstadoProspect = Pick<Prospect, "status" | "qualificada" | "adiada_ate" | "ultimo_toque" | "retomadas" | "motivo">;
@@ -138,9 +144,14 @@ export function aplicarAcao(p: Prospect, acao: Acao, now: number, motivo: string
   }
 }
 
-export const mensagem = (p: Pick<Prospect, "contato" | "empresa" | "fato">, abertura: string) => {
-  const v: Record<string, string> = { nome: p.contato?.split(" ")[0] ?? "tudo bem", empresa: p.empresa, fato: p.fato };
-  return (abertura.trim() || ABERTURA_PADRAO).replace(/\{(nome|empresa|fato)\}/g, (_, k: string) => v[k]);
+/** Primeira mensagem: a abertura com {nome}, {empresa}, {fato} e {pergunta}. Sem {pergunta} no texto, a pergunta da empresa entra no fim. */
+export const mensagem = (p: Pick<Prospect, "contato" | "empresa" | "fato"> & { pergunta?: string | null }, abertura: string) => {
+  const pergunta = p.pergunta?.trim() ?? "";
+  const v: Record<string, string> = { nome: p.contato?.split(" ")[0] ?? "tudo bem", empresa: p.empresa, fato: p.fato, pergunta };
+  // Com pergunta própria, a abertura padrão troca a pergunta genérica pela dela: uma pergunta só.
+  const base = pergunta && (!abertura.trim() || abertura.trim() === ABERTURA_PADRAO) ? "Oi, {nome}! Vi que a {empresa} {fato}. {pergunta}" : abertura.trim() || ABERTURA_PADRAO;
+  const texto = base.replace(/\{(nome|empresa|fato|pergunta)\}/g, (_, k: string) => v[k]).trim();
+  return pergunta && !base.includes("{pergunta}") ? `${texto}\n\n${pergunta}` : texto;
 };
 
 /** Respostas vindas do formulário ou do site: só campos conhecidos, com limite. */
@@ -227,14 +238,14 @@ export function exemplos(now: number): NovoProspect[] {
   ];
 }
 
-export const CAMPOS_PROSPECT = ["empresa", "contato", "cargo", "fato", "fonte", "fonte_url", "combina", "email", "linkedin", "site"] as const;
+export const CAMPOS_PROSPECT = ["empresa", "contato", "cargo", "fato", "fonte", "fonte_url", "combina", "email", "linkedin", "site", "pergunta", "segunda_pergunta", "resumo"] as const;
 /** Edição da ficha: só campos conhecidos. Empresa e motivo não ficam vazios; link só http(s). */
 export function lerEdicao(raw: unknown): Partial<Prospect> | { erro: string } {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const out: Record<string, string | null> = {};
   for (const k of CAMPOS_PROSPECT) {
     if (!(k in r)) continue;
-    let v = typeof r[k] === "string" ? (r[k] as string).trim().slice(0, 500) : "";
+    let v = typeof r[k] === "string" ? (r[k] as string).trim().slice(0, k === "resumo" ? 800 : 500) : "";
     if (!v && (k === "empresa" || k === "fato")) return { erro: k === "empresa" ? "A empresa precisa de um nome." : "Diga o motivo da conversa." };
     if (v && (k === "fonte_url" || k === "linkedin" || k === "site")) {
       if (!/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(v)) v = `https://${v}`;
