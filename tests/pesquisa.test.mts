@@ -24,7 +24,7 @@ test("lerAchados: regra de prova, sem repetir e nota no intervalo", () => {
     { empresa: "Beta", fato: "lançou", link: "https://n.com/a" },
     { empresa: "alfa", fato: "de novo", link: "https://n.com/a" },
   ] });
-  const novas = lerAchados("```json\n" + resposta + "\n```", ms, new Set(["beta"]), "games", agora);
+  const novas = lerAchados("```json\n" + resposta + "\n```", ms, new Set(["nome:beta"]), "games", agora);
   assert.deepEqual(novas.map((n) => n.empresa), ["Alfa"]);
   assert.equal(novas[0].fato, "captou R$ 2 milhões");
   assert.equal(novas[0].nota, 100);

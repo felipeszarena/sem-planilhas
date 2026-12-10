@@ -9,6 +9,7 @@ import { CONFIG_VAZIA, filaDoDia, faltaNoPerfil, lerEdicao, STATUS_PROSPECT, typ
 import { CORE_VERSION as VERSION } from "@/lib/version";
 import { emitir } from "@/lib/webhooks";
 import { empresaApi } from "@/lib/integracoes";
+import { chavesDaBase, chavesDoProspect } from "./identidade.ts";
 
 /**
  * Servidor MCP do Sem Planilhas (transporte HTTP, respostas em JSON). A IA da
@@ -105,8 +106,9 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
       const icp = achado?.id ?? null;
       const d = lerEdicao({ empresa: a.empresa, fato: String(a.fato ?? "").replace(/\.$/, ""), fonte_url: a.link, contato: a.contato, cargo: a.cargo, combina: a.combina, linkedin: a.linkedin, site: a.site });
       if ("erro" in d) throw new Error(d.erro);
-      const nome = d.empresa!.toLowerCase();
-      if ((await r.listProspects()).some((p) => p.empresa.toLowerCase() === nome)) return { ok: false, motivo: "Já está na base." };
+      const base = chavesDaBase(await r.listProspects());
+      const repetida = chavesDoProspect({ empresa: d.empresa!, site: d.site, contato: d.contato, linkedin: d.linkedin }).find((c) => base.has(c));
+      if (repetida) return { ok: false, motivo: `Já está na base (mesmo ${({ dom: "site", nome: "nome", li: "LinkedIn", ig: "Instagram", email: "e-mail", pessoa: "contato" } as Record<string, string>)[repetida.split(":")[0]] ?? "perfil"}).` };
       const quando = typeof a.data_do_fato === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.data_do_fato) ? new Date(`${a.data_do_fato}T12:00:00Z`).toISOString() : null;
       const novo: NovoProspect = {
         empresa: d.empresa!, fato: d.fato!, fato_em: quando, contato: d.contato ?? null, cargo: d.cargo ?? null,

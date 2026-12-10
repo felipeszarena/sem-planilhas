@@ -5,6 +5,7 @@
  */
 import { perfilDaPesquisa, type Icp } from "./icp.ts";
 import type { NovoProspect, Perfil } from "./prospeccao.ts";
+import { chavesDoProspect } from "./identidade.ts";
 
 export type Materia = { titulo: string; link: string; data: string | null; resumo: string; fonte: string };
 export type Gerar = (prompt: string) => Promise<string>;
@@ -90,7 +91,7 @@ ${lista.map((m, i) => `${i + 1}. ${m.titulo} — ${m.fonte} — ${m.link}${m.res
 type Achado = { empresa?: unknown; contato?: unknown; cargo?: unknown; fato?: unknown; link?: unknown; combina?: unknown; nota?: unknown };
 const s = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
-/** Resposta da IA → empresas novas, só as que apontam para uma matéria lida e não estão na base. */
+/** Resposta da IA → empresas novas, só as que apontam para uma matéria lida e não estão na base. `existentes` = chaves de identidade (lib/identidade.ts). */
 export function lerAchados(texto: string, materias: Materia[], existentes: Set<string>, icp: string | null, agora: number): NovoProspect[] {
   const { empresas = [] } = extrairJson<{ empresas?: Achado[] }>(texto);
   const porLink = new Map(materias.map((m) => [m.link, m]));
@@ -100,8 +101,9 @@ export function lerAchados(texto: string, materias: Materia[], existentes: Set<s
     const empresa = s(a.empresa, 120);
     const m = porLink.get(s(a.link, 2000));
     const fato = s(a.fato, 300).replace(/\.$/, "");
-    if (!empresa || !m || !fato || vistas.has(empresa.toLowerCase())) continue;
-    vistas.add(empresa.toLowerCase());
+    const chaves = chavesDoProspect({ empresa });
+    if (!empresa || !m || !fato || chaves.some((c) => vistas.has(c))) continue;
+    chaves.forEach((c) => vistas.add(c));
     const quando = m.data && Number.isFinite(Date.parse(m.data)) ? new Date(Date.parse(m.data)).toISOString() : null;
     out.push({
       empresa, contato: s(a.contato, 120) || null, cargo: s(a.cargo, 120) || null, fato, fato_em: quando,

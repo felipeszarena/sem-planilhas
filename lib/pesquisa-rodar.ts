@@ -6,6 +6,7 @@ import { pesquisar } from "@/lib/pesquisa";
 import { CONFIG_VAZIA, faltaNoPerfil, type ProspeccaoConfig, type UltimaPesquisa } from "@/lib/prospeccao";
 import { emitir } from "@/lib/webhooks";
 import { empresaApi } from "@/lib/integracoes";
+import { chavesDaBase } from "./identidade.ts";
 
 export type Rodada = { ok: true; novas: number; lidas: number; icp: string | null } | { ok: false; error: string };
 
@@ -23,7 +24,7 @@ export async function rodarPesquisa(icpId: string, origem: UltimaPesquisa["orige
   const agora = Date.now();
   const gravar = (ultima: UltimaPesquisa) => r.updateSettings({ prospeccao: { ...cfg, ultima, pesquisa_em: ultima.em } });
   try {
-    const existentes = new Set((await r.listProspects()).map((p) => p.empresa.toLowerCase()));
+    const existentes = chavesDaBase(await r.listProspects());
     const res = await pesquisar({ geral: cfg.perfil, icp, gerar: gerador(cfg.api), buscar: buscarFeed, existentes, agora, max });
     if (res.novas.length) for (const p of await r.createProspects(res.novas)) emitir("empresa.nova", empresaApi(p));
     await gravar({ em: new Date(agora).toISOString(), icp: icp?.id ?? null, novas: res.novas.length, lidas: res.lidas, erro: null, origem });
