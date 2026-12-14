@@ -4,12 +4,13 @@ import { FileUp } from "lucide-react";
 import { toast } from "sonner";
 import { salvarPerfil } from "@/app/dashboard/prospeccao/actions";
 import { IcpsCampos } from "@/components/icps";
+import { IcpLivre } from "@/components/icp-livre";
 import { PerfilCampos } from "@/components/perfil-form";
 import { Button } from "@/components/ui/button";
 import type { Icp } from "@/lib/icp";
 import { icpsDeArquivo, jsonDoArquivo, perfilDeArquivo, type Perfil } from "@/lib/prospeccao";
 
-export function NegocioForm({ inicial, icpsIniciais }: { inicial: Perfil; icpsIniciais: Icp[] }) {
+export function NegocioForm({ inicial, icpsIniciais, temApi }: { inicial: Perfil; icpsIniciais: Icp[]; temApi: boolean }) {
   const [p, setP] = useState(inicial);
   const [icps, setIcps] = useState(icpsIniciais);
   const [ocupado, start] = useTransition();
@@ -33,6 +34,7 @@ export function NegocioForm({ inicial, icpsIniciais }: { inicial: Perfil; icpsIn
   });
   return (
     <form className="space-y-8" onSubmit={(e) => { e.preventDefault(); salvar(); }}>
+      <IcpLivre temApi={temApi} perfil={p} icps={icps} aplicar={(np, ni) => { setP(np); setIcps(ni); }} />
       <section className="rounded-xl border border-border/60 bg-card p-6" aria-label="Perfil geral">
         <h2 className="mb-1 text-base font-medium">Perfil geral</h2>
         <p className="mb-5 text-sm text-muted-foreground">Vale para toda pesquisa. Os ICPs abaixo estreitam este perfil.</p>

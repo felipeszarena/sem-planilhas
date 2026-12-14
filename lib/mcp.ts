@@ -1,4 +1,5 @@
 import "server-only";
+import { faltamAbordar, faltamPesquisar, lerMeta, progressoDoDia } from "@/lib/meta";
 import { timingSafeEqual } from "node:crypto";
 import { repo, isDemo } from "@/lib/data";
 import { hashToken } from "@/lib/cofre";
@@ -39,7 +40,7 @@ const resumo = (p: Prospect, icps: ReturnType<typeof lerIcps>) => ({ id: p.id, e
 async function contexto() {
   const r = repo();
   const { prospeccao } = await r.getSettings();
-  return { r, perfil: prospeccao?.perfil ?? null, icps: lerIcps(prospeccao?.icps) };
+  return { r, perfil: prospeccao?.perfil ?? null, icps: lerIcps(prospeccao?.icps), meta: lerMeta(prospeccao?.meta), fuso: prospeccao?.fuso || FUSO_PADRAO };
 }
 
 /** Acha o ICP pelo id ou pelo nome (a IA costuma mandar o nome). null = geral; undefined = não existe. */
@@ -65,11 +66,13 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
     descricao: "O pedido de pesquisa pronto: o que a pessoa vende, quem procurar, quem evitar, o sinal e onde pesquisar. Geral, ou estreitado por um ICP. Leia antes de pesquisar na web.",
     schema: obj({ icp: txt('id do ICP (veja status); vazio = pesquisa geral') }),
     async rodar(a) {
-      const { perfil, icps } = await contexto();
+      const { r, perfil, icps, meta, fuso } = await contexto();
       if (!perfil || faltaNoPerfil(perfil).length) throw new Error("O cliente ideal ainda não foi preenchido em Meu negócio.");
       const icp = acharIcp(icps, a.icp);
+      const prog = progressoDoDia(await r.listProspects(), Date.now(), fuso);
       if (icp === undefined) throw new Error(`ICP "${String(a.icp)}" não existe. Disponíveis: ${icps.map((i) => i.id).join(", ") || "nenhum"}.`);
-      return { icp: icp?.id ?? "geral", brief: briefDaPesquisa(perfil, icp ?? null), depois: "Para cada empresa com fato recente e link da fonte, chame adicionar_empresa com o mesmo icp." };
+      const faltam_hoje = faltamPesquisar(meta, prog);
+      return { icp: icp?.id ?? "geral", brief: briefDaPesquisa(perfil, icp ?? null), meta_do_dia: { meta, pesquisadas_hoje: prog.pesquisadas, faltam_hoje }, depois: faltam_hoje ? `Para cada empresa com fato recente e link da fonte, chame adicionar_empresa com o mesmo icp. Pare em ${faltam_hoje} empresas novas: é o que falta para a meta de hoje.` : "A meta de pesquisa de hoje já foi batida. Só pesquise mais se a pessoa pedir." };
     },
   },
   listar_empresas: {
@@ -173,8 +176,11 @@ export const FERRAMENTAS: Record<string, Ferramenta> = {
     descricao: "Quem abordar hoje, na ordem da fila, com o motivo e o link.",
     schema: obj({ limite: num("Padrão 10") }),
     async rodar(a) {
-      const { r, icps } = await contexto();
-      return filaDoDia(await r.listProspects(), Date.now()).slice(0, Math.min(50, Number(a.limite) || 10)).map((p) => resumo(p, icps));
+      const { r, icps, meta, fuso } = await contexto();
+      const todos = await r.listProspects();
+      // Respeita a meta do dia: não passa do que falta abordar hoje.
+      const cabe = faltamAbordar(meta, progressoDoDia(todos, Date.now(), fuso));
+      return filaDoDia(todos, Date.now()).slice(0, Math.min(50, Number(a.limite) || 10, cabe)).map((p) => resumo(p, icps));
     },
   },
 };

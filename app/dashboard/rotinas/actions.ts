@@ -7,7 +7,8 @@ import { telegram, testarCanal } from "@/lib/canais";
 import { cifrar, decifrar } from "@/lib/cofre";
 import { isDemo, repo } from "@/lib/data";
 import { CONFIG_VAZIA, type ProspeccaoConfig } from "@/lib/prospeccao";
-import { fusoValido, lerAlerta, lerRotinas } from "@/lib/rotinas";
+import { dividirMeta, lerMeta } from "@/lib/meta";
+import { fusoValido, lerAlerta, lerRotinas, type RotinaPesquisa } from "@/lib/rotinas";
 import { tique } from "@/lib/rotinas-rodar";
 import { siteUrl } from "@/lib/site-url";
 
@@ -19,6 +20,16 @@ async function cfg(): Promise<ProspeccaoConfig> {
 async function gravar(patch: Partial<ProspeccaoConfig>) {
   await repo().updateSettings({ prospeccao: { ...(await cfg()), ...patch } });
   revalidatePath("/dashboard", "layout");
+}
+
+/** Meta do dia. Com `dividir`, reparte a meta entre as pesquisas ativas. */
+export async function salvarMeta(valor: number, dividir: boolean): Promise<Res & { rotinas?: RotinaPesquisa[] }> {
+  await assertSession();
+  const meta = lerMeta(valor);
+  const c = await cfg();
+  const rotinas = dividir ? dividirMeta(meta, lerRotinas(c.rotinas)) : undefined;
+  await gravar({ meta, ...(rotinas ? { rotinas } : {}) });
+  return { ok: true, info: `Meta de ${meta} por dia salva.`, rotinas };
 }
 
 export async function salvarRotinas(raw: unknown): Promise<Res> {

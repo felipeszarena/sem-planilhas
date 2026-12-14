@@ -4,6 +4,7 @@ import { repo } from "@/lib/data";
 import { GERAL, lerIcps } from "@/lib/icp";
 import { rodarPesquisa } from "@/lib/pesquisa-rodar";
 import { ABERTURA_PADRAO, CONFIG_VAZIA, type Prospect } from "@/lib/prospeccao";
+import { faltamAbordar, faltamPesquisar, lerMeta, progressoDoDia } from "@/lib/meta";
 import { atrasadasParaAvisar, FUSO_PADRAO, lerAlerta, lerRotinas, planoDoAlerta, registrarEnvio, relogio, rotinasDevidas } from "@/lib/rotinas";
 
 export type Tique = { pesquisas: { rotina: string; ok: boolean; novas?: number; erro?: string }[]; alertas: number; retomadas: number; erroAlerta?: string; atrasadas?: string[] };
@@ -34,10 +35,14 @@ export async function tique(base: string, agora = Date.now(), opts: { maxPesquis
     // Quem ligou a "pesquisa diária" antes das rotinas: vira uma rotina geral às 6h.
     if (!rotinas.length && cfg.automatica) rotinas = lerRotinas([{ id: "diaria", dias: [0, 1, 2, 3, 4, 5, 6], hora: 6 }]);
     const devidas = rotinasDevidas(rotinas, cfg.rodadas ?? {}, agora, fuso).slice(0, opts.maxPesquisas ?? 1);
+    const meta = lerMeta(cfg.meta);
     for (const r of devidas) {
       // Marca antes de rodar: se a função cair no meio, não repete em loop.
       await gravar({ rodadas: { ...((await config()).rodadas ?? {}), [r.id]: relogio(agora, fuso).data } });
-      const res = await rodarPesquisa(r.icp, "agendada", r.quantas);
+      // Meta do dia: não pesquisa além do que falta.
+      const faltam = faltamPesquisar(meta, progressoDoDia(await repo().listProspects(), agora, fuso));
+      if (!faltam) { out.pesquisas.push({ rotina: r.id, ok: true, novas: 0 }); continue; }
+      const res = await rodarPesquisa(r.icp, "agendada", Math.min(r.quantas, faltam));
       await gravar({ rodou_em: { ...((await config()).rodou_em ?? {}), [r.id]: new Date().toISOString() } });
       out.pesquisas.push(res.ok ? { rotina: r.id, ok: true, novas: res.novas } : { rotina: r.id, ok: false, erro: res.error });
     }
@@ -48,7 +53,7 @@ export async function tique(base: string, agora = Date.now(), opts: { maxPesquis
   const alerta = lerAlerta(cfg.alerta);
   if (alerta.ativo && alerta.canal && cfg.canais) {
     const prospects = await repo().listProspects();
-    const plano = planoDoAlerta(alerta, cfg.alerta_estado ?? {}, prospects, agora, fuso);
+    const plano = planoDoAlerta(alerta, cfg.alerta_estado ?? {}, prospects, agora, fuso, faltamAbordar(lerMeta(cfg.meta), progressoDoDia(prospects, agora, fuso)));
     const itens = [...plano.abordar.map((p) => ({ p, retomada: false })), ...plano.retomar.map((p) => ({ p, retomada: true }))];
     if (itens.length) {
       const icps = lerIcps(cfg.icps);

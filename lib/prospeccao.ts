@@ -60,6 +60,8 @@ export interface ProspeccaoConfig {
   /** API v1 e webhooks de saída (lib/integracoes). */
   integracoes?: unknown;
   fuso?: string;
+  /** Meta do dia: empresas para pesquisar e abordar (lib/meta). */
+  meta?: number;
   /** Recortes do cliente ideal para pesquisas específicas (lib/icp). */
   icps?: Icp[];
   ia: string | null;

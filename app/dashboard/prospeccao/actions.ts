@@ -11,6 +11,9 @@ import { aplicarNoBanco } from "@/lib/acoes";
 import { faltaNoIcp, lerIcps, nomeDoIcp, GERAL } from "@/lib/icp";
 import { exemplosDoIcp } from "@/lib/prospeccao";
 import { rodarPesquisa } from "@/lib/pesquisa-rodar";
+import { gerador } from "@/lib/ia";
+import { icpOrganizadoDeExemplo, lerIcpOrganizado, MAX_TEXTO, MIN_TEXTO, pedidoOrganizarIcp } from "@/lib/icp-ia";
+import type { Icp } from "@/lib/icp";
 import { emitir } from "@/lib/webhooks";
 import { empresaApi, leadApi } from "@/lib/integracoes";
 
@@ -119,6 +122,23 @@ export async function virarLead(id: string): Promise<Resultado & { leadId?: stri
 }
 
 /** Perfil geral e, quando vierem, os ICPs (a lista inteira substitui a salva). */
+/** A IA da pessoa (pela chave de API) organiza o texto livre no perfil e nos ICPs. Nada é salvo aqui: volta para revisão. */
+export async function organizarIcp(texto: string): Promise<{ ok: true; perfil: ReturnType<typeof lerPerfil>; icps: Icp[] } | { ok: false; error: string }> {
+  await assertSession();
+  const t = String(texto ?? "").trim();
+  if (t.length < MIN_TEXTO) return { ok: false, error: "Conte um pouco mais: quem é o cliente, o que ele vive antes de precisar de você." };
+  if (isDemo()) return { ok: true, ...icpOrganizadoDeExemplo(t) };
+  const c: ProspeccaoConfig = { ...CONFIG_VAZIA, ...(await repo().getSettings()).prospeccao };
+  if (!c.api) return { ok: false, error: "Ligue a chave de API em Conexões, ou use Copiar pedido e cole na sua IA." };
+  try {
+    const resposta = await gerador(c.api)(pedidoOrganizarIcp(t.slice(0, MAX_TEXTO), c.perfil, lerIcps(c.icps)));
+    const r = lerIcpOrganizado(resposta);
+    return r ? { ok: true, ...r } : { ok: false, error: "A IA respondeu fora do formato. Tente de novo." };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message.slice(0, 200) || "A IA não respondeu." };
+  }
+}
+
 export async function salvarPerfil(raw: unknown, icpsRaw?: unknown): Promise<Resultado> {
   await assertSession();
   const perfil = lerPerfil(raw);

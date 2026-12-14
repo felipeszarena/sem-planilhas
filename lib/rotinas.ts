@@ -60,7 +60,7 @@ export function lerRotinas(raw: unknown): RotinaPesquisa[] {
       icp: typeof r.icp === "string" && r.icp ? r.icp.slice(0, 40) : GERAL,
       dias: dias(r.dias, DIAS_UTEIS),
       hora: int(r.hora, 0, 23, 6),
-      quantas: int(r.quantas, 1, 50, 20),
+      quantas: int(r.quantas, 1, 100, 20),
       executor: r.executor === "maquina" ? "maquina" : "api",
       ativa: r.ativa !== false,
       ...(typeof r.criada_em === "string" && !Number.isNaN(Date.parse(r.criada_em)) ? { criada_em: r.criada_em } : {}),
@@ -174,7 +174,8 @@ export interface EstadoAlerta {
 const REPETIR_APOS_MS = 3 * 36e5;
 
 /** É hora de alertar? E quem vai no alerta. */
-export function planoDoAlerta(cfg: AlertaConfig, estado: EstadoAlerta, prospects: Prospect[], agora: number, fuso = FUSO_PADRAO): { abordar: Prospect[]; retomar: Prospect[] } {
+/** `limite`: quantas ainda cabem na meta do dia (lib/meta). */
+export function planoDoAlerta(cfg: AlertaConfig, estado: EstadoAlerta, prospects: Prospect[], agora: number, fuso = FUSO_PADRAO, limite = Infinity): { abordar: Prospect[]; retomar: Prospect[] } {
   const vazio = { abordar: [], retomar: [] };
   if (!cfg.ativo || !cfg.canal) return vazio;
   const { dia, hora, data } = relogio(agora, fuso);
@@ -184,7 +185,7 @@ export function planoDoAlerta(cfg: AlertaConfig, estado: EstadoAlerta, prospects
   const naJanela = hora >= cfg.inicio && hora < cfg.fim;
   const passou = !estado.ultimo || agora - Date.parse(estado.ultimo) >= cfg.intervaloMin * 60_000 - 30_000;
   return {
-    abordar: naJanela && passou ? filaDoDia(prospects, agora).filter((p) => !recente(p)).slice(0, cfg.porAlerta) : [],
+    abordar: naJanela && passou ? filaDoDia(prospects, agora).filter((p) => !recente(p)).slice(0, Math.max(0, Math.min(cfg.porAlerta, limite))) : [],
     retomar: hora >= cfg.horaRetomada && naJanela && estado.retomada !== data ? paraRetomar(prospects, agora).slice(0, 15) : [],
   };
 }
@@ -226,5 +227,5 @@ export function pedidoDaRotina(icp: string, quantas: number, rotina?: string): s
 1. Chame brief_da_pesquisa${icp === GERAL ? "" : ` com icp "${icp}"`} e listar_empresas para não repetir ninguém.
 2. Pesquise na web empresas que combinam com o brief e têm um fato recente (últimos 90 dias), com o link exato da fonte.
 3. Para cada uma, chame adicionar_empresa${icp === GERAL ? "" : ` com icp "${icp}"`}. Nunca invente empresa, pessoa, cargo nem link: sem fonte, não grave.
-4. Pare em ${quantas} empresas novas ou quando não houver mais nada com prova. No fim, chame concluir_rotina com quantas gravou${rotina ? ` e rotina "${rotina}"` : ""}.`;
+4. Pare em ${quantas} empresas novas, quando o brief disser que a meta do dia já foi batida (faltam_hoje = 0) ou quando não houver mais nada com prova. No fim, chame concluir_rotina com quantas gravou${rotina ? ` e rotina "${rotina}"` : ""}.`;
 }

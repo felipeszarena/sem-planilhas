@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/dashboard/ui";
 import { Rotinas } from "@/components/rotinas";
 import { isDemo, repo } from "@/lib/data";
 import { lerIcps } from "@/lib/icp";
+import { lerMeta, progressoDoDia } from "@/lib/meta";
 import { FUSO_PADRAO, lerAlerta, lerRotinas, situacaoDaRotina } from "@/lib/rotinas";
 import { siteUrl } from "@/lib/site-url";
 import { requestTime } from "@/lib/time";
@@ -36,6 +37,8 @@ export default async function Pagina() {
         base={await siteUrl()}
         cronSecret={Boolean(process.env.CRON_SECRET)}
         demo={isDemo()}
+        meta={lerMeta(c?.meta)}
+        progresso={progressoDoDia(await repo().listProspects(), agora, fuso)}
       />
     </div>
   );

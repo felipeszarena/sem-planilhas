@@ -1,4 +1,6 @@
 "use client";
+import { MetaDoDia } from "@/components/meta-do-dia";
+import { capacidadeDoAlerta, type Progresso } from "@/lib/meta";
 import { useState, useTransition } from "react";
 import { Copy, Play, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -26,6 +28,8 @@ type Props = {
   base: string;
   cronSecret: boolean;
   demo: boolean;
+  meta: number;
+  progresso: Progresso;
 };
 
 const DIAS = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -82,6 +86,7 @@ export function Rotinas(p: Props) {
 
   return (
     <div className="space-y-12">
+      <MetaDoDia meta={p.meta} progresso={p.progresso} capacidade={capacidadeDoAlerta(alerta)} alertaAtivo={alerta.ativo} aoDividir={setRotinas} />
       <label className="flex flex-wrap items-center gap-3 text-sm">
         <span className="text-muted-foreground">Horários no fuso</span>
         <Selecionar aria-label="Fuso dos horários" value={fuso} disabled={ocupado} onChange={(e) => { const f = e.target.value; setFuso(f); fazer(() => salvarFuso(f), "Fuso salvo"); }} className="w-80">
@@ -96,7 +101,7 @@ export function Rotinas(p: Props) {
               <div className="flex flex-wrap items-end gap-3">
                 <label className="grid gap-1 text-xs text-muted-foreground">O que pesquisar<Selecionar aria-label="O que pesquisar" value={r.icp} onChange={(e) => mudarRotina(i, { icp: e.target.value })} className="w-48"><option value={GERAL}>Geral</option>{p.icps.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</Selecionar></label>
                 <label className="grid gap-1 text-xs text-muted-foreground">Hora<Selecionar aria-label="Hora" value={String(r.hora)} onChange={(e) => mudarRotina(i, { hora: Number(e.target.value) })} className="w-24">{HORAS.map((h) => <option key={h} value={String(h)}>{`${h}h`}</option>)}</Selecionar></label>
-                <label className="grid gap-1 text-xs text-muted-foreground">Até quantas<Input type="number" min={1} max={50} value={r.quantas} onChange={(e) => mudarRotina(i, { quantas: Number(e.target.value) })} className="h-9 w-20" /></label>
+                <label className="grid gap-1 text-xs text-muted-foreground">Até quantas<Input type="number" min={1} max={100} value={r.quantas} onChange={(e) => mudarRotina(i, { quantas: Number(e.target.value) })} className="h-9 w-20" /></label>
                 <label className="grid gap-1 text-xs text-muted-foreground">Quem pesquisa<Selecionar aria-label="Quem pesquisa" value={r.executor} onChange={(e) => mudarRotina(i, { executor: e.target.value as RotinaPesquisa["executor"] })} className="w-60"><option value="api">O sistema (chave de API)</option><option value="maquina">Claude ou Codex (seu computador)</option></Selecionar></label>
                 <div className="grid gap-1 text-xs text-muted-foreground">Dias<Dias rotulo="Dias da pesquisa" valor={r.dias} mudar={(dias) => mudarRotina(i, { dias })} /></div>
                 <label className="flex h-9 items-center gap-2 text-sm"><input type="checkbox" checked={r.ativa} onChange={(e) => mudarRotina(i, { ativa: e.target.checked })} />Ativa</label>
