@@ -1,10 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { authConfigured, createAuthClient } from "@/lib/auth";
+import { siteUrl } from "@/lib/site-url";
 
-export async function POST(req: NextRequest) {
+export async function POST() {
   if (authConfigured()) {
     const supabase = await createAuthClient();
     await supabase.auth.signOut();
   }
-  return NextResponse.redirect(new URL("/login", req.nextUrl), { status: 303 });
+  return NextResponse.redirect(new URL("/login", await siteUrl()), { status: 303 });
 }

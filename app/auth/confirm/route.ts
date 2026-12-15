@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createAuthClient } from "@/lib/auth";
+import { siteUrl } from "@/lib/site-url";
 
-/** Magic link enviado pelo Resend (token_hash gerado no servidor). */
+/** Magic link enviado pelo Resend. Redireciona pela URL pública (atrás de proxy, req.nextUrl aponta para localhost) (token_hash gerado no servidor). */
 export async function GET(req: NextRequest) {
   const url = req.nextUrl;
   const tokenHash = url.searchParams.get("token_hash");
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest) {
   if (tokenHash) {
     const supabase = await createAuthClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-    if (!error) return NextResponse.redirect(new URL("/dashboard", url));
+    if (!error) return NextResponse.redirect(new URL("/dashboard", await siteUrl()));
   }
-  return NextResponse.redirect(new URL("/login?error=1", url));
+  return NextResponse.redirect(new URL("/login?error=1", await siteUrl()));
 }
