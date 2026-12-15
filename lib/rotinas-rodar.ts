@@ -4,10 +4,12 @@ import { repo } from "@/lib/data";
 import { GERAL, lerIcps } from "@/lib/icp";
 import { rodarPesquisa } from "@/lib/pesquisa-rodar";
 import { ABERTURA_PADRAO, CONFIG_VAZIA, type Prospect } from "@/lib/prospeccao";
+import { lerResumo, resumoDevido } from "@/lib/resumo";
+import { enviarResumo } from "@/lib/resumo-enviar";
 import { faltamAbordar, faltamPesquisar, lerMeta, progressoDoDia } from "@/lib/meta";
 import { atrasadasParaAvisar, FUSO_PADRAO, lerAlerta, lerRotinas, planoDoAlerta, registrarEnvio, relogio, rotinasDevidas } from "@/lib/rotinas";
 
-export type Tique = { pesquisas: { rotina: string; ok: boolean; novas?: number; erro?: string }[]; alertas: number; retomadas: number; erroAlerta?: string; atrasadas?: string[] };
+export type Tique = { pesquisas: { rotina: string; ok: boolean; novas?: number; erro?: string }[]; alertas: number; retomadas: number; erroAlerta?: string; atrasadas?: string[]; resumo?: string };
 
 const config = async () => {
   const s = await repo().getSettings();
@@ -86,6 +88,12 @@ export async function tique(base: string, agora = Date.now(), opts: { maxPesquis
     const data = relogio(agora, fuso).data;
     out.atrasadas = atrasadas.map((r) => r.id);
     await gravar({ rodadas: { ...((await config()).rodadas ?? {}), ...Object.fromEntries(atrasadas.map((r) => [`aviso:${r.id}`, data])) } });
+  }
+  // 4. Resumo de ontem por e-mail, uma vez por dia a partir da hora escolhida.
+  cfg = await config();
+  if (resumoDevido(lerResumo(cfg.resumo), cfg.resumo_em, agora, fuso)) {
+    const r = await enviarResumo(base, agora);
+    out.resumo = r.ok ? `enviado para ${r.para}` : r.error;
   }
   return out;
 }

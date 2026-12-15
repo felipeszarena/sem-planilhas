@@ -62,6 +62,9 @@ export interface ProspeccaoConfig {
   fuso?: string;
   /** Meta do dia: empresas para pesquisar e abordar (lib/meta). */
   meta?: number;
+  /** Resumo diário por e-mail (lib/resumo) e o dia do último envio. */
+  resumo?: unknown;
+  resumo_em?: string | null;
   /** Recortes do cliente ideal para pesquisas específicas (lib/icp). */
   icps?: Icp[];
   ia: string | null;

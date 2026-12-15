@@ -8,6 +8,8 @@ import { cifrar, decifrar } from "@/lib/cofre";
 import { isDemo, repo } from "@/lib/data";
 import { CONFIG_VAZIA, type ProspeccaoConfig } from "@/lib/prospeccao";
 import { dividirMeta, lerMeta } from "@/lib/meta";
+import { lerResumo } from "@/lib/resumo";
+import { enviarResumo } from "@/lib/resumo-enviar";
 import { fusoValido, lerAlerta, lerRotinas, type RotinaPesquisa } from "@/lib/rotinas";
 import { tique } from "@/lib/rotinas-rodar";
 import { siteUrl } from "@/lib/site-url";
@@ -20,6 +22,22 @@ async function cfg(): Promise<ProspeccaoConfig> {
 async function gravar(patch: Partial<ProspeccaoConfig>) {
   await repo().updateSettings({ prospeccao: { ...(await cfg()), ...patch } });
   revalidatePath("/dashboard", "layout");
+}
+
+/** Resumo diário por e-mail: liga, desliga e escolhe a hora. */
+export async function salvarResumo(raw: unknown): Promise<Res> {
+  await assertSession();
+  const resumo = lerResumo(raw);
+  await gravar({ resumo });
+  return { ok: true, info: resumo.ativo ? `Resumo diário ligado, a partir das ${resumo.hora}h.` : "Resumo diário desligado." };
+}
+
+/** Manda o resumo de ontem agora, para conferir. */
+export async function mandarResumoAgora(): Promise<Res> {
+  await assertSession();
+  if (isDemo()) return { ok: false, error: "No demo não enviamos e-mail. Instale o sistema e ligue o Resend." };
+  const r = await enviarResumo(await siteUrl());
+  return r.ok ? { ok: true, info: `Resumo enviado para ${r.para}.` } : r;
 }
 
 /** Meta do dia. Com `dividir`, reparte a meta entre as pesquisas ativas. */

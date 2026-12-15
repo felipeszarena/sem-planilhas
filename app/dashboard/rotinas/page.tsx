@@ -3,6 +3,10 @@ import { Rotinas } from "@/components/rotinas";
 import { isDemo, repo } from "@/lib/data";
 import { lerIcps } from "@/lib/icp";
 import { lerMeta, progressoDoDia } from "@/lib/meta";
+import { ResumoEmail } from "@/components/resumo-email";
+import { mailConfigured } from "@/lib/mailer";
+import { lerResumo } from "@/lib/resumo";
+import { destinoDoResumo } from "@/lib/resumo-enviar";
 import { FUSO_PADRAO, lerAlerta, lerRotinas, situacaoDaRotina } from "@/lib/rotinas";
 import { siteUrl } from "@/lib/site-url";
 import { requestTime } from "@/lib/time";
@@ -12,7 +16,8 @@ export const metadata = { title: "Rotinas" };
 export const maxDuration = 300;
 
 export default async function Pagina() {
-  const { prospeccao: c } = await repo().getSettings();
+  const settings = await repo().getSettings();
+  const c = settings.prospeccao;
   const tg = c?.canais?.telegram;
   const fuso = c?.fuso || FUSO_PADRAO;
   const rotinas = lerRotinas(c?.rotinas);
@@ -40,6 +45,7 @@ export default async function Pagina() {
         meta={lerMeta(c?.meta)}
         progresso={progressoDoDia(await repo().listProspects(), agora, fuso)}
       />
+      <ResumoEmail inicial={lerResumo(c?.resumo)} destino={destinoDoResumo(settings.email)} emailOk={mailConfigured()} demo={isDemo()} />
     </div>
   );
 }
